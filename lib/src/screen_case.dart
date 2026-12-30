@@ -29,6 +29,8 @@ class ScreenCase {
   /// The controls a keyboard user reaches with Tab, in the order they must be
   /// reached. A finder per stop: the control that has focus is the one whose
   /// rectangle contains the finder's centre. Disabled controls are not stops.
+  ///
+  /// Empty for a screen with no controls, where Tab must reach nothing.
   final List<Finder Function()> focusStops;
 
   /// Whether this case is a dialog on top of another screen, whose keyboard
