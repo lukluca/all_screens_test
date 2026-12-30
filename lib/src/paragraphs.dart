@@ -23,15 +23,16 @@ final Finder visibleParagraphs = find.byElementPredicate(
 /// through the page to reach them all.
 ///
 /// Each one is read where it is first found: on the screen as it opened, then
-/// from the start of each scrolling area on.
-Future<void> readParagraphs(
+/// from the start of each scrolling area on. Returns whether the whole page was
+/// read, as [scrollThrough] does.
+Future<bool> readParagraphs(
   WidgetTester tester,
   Finder paragraphs,
   void Function(RenderParagraph paragraph) read,
 ) async {
   final elements = Set<Element>.identity();
   final places = <_Place>{};
-  await scrollThrough(tester, () async {
+  return await scrollThrough(tester, () async {
     for (final element in paragraphs.evaluate()) {
       // The place is only looked up for an element not seen yet.
       if (elements.add(element) && places.add(_Place(element))) {

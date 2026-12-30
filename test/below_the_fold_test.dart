@@ -47,6 +47,19 @@ const _tenLetters = Text(
 /// Whole at 1x, cut at 2x.
 const _cutWhenLarger = SizedBox(width: 200, child: _tenLetters);
 
+/// Shows [child] only below a text scale of 1.5.
+class _OnlyWhenSmall extends StatelessWidget {
+  const _OnlyWhenSmall(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(1) < 1.5
+      ? child
+      : const SizedBox.shrink();
+}
+
 const _paleGrey = Color(0xFFE0E0E0);
 
 void main() {
@@ -67,6 +80,17 @@ void main() {
         await expectFails(
           () => expectTextGrows(tester, _screen(_below(page, text))),
           '"Stuck": 14.0 at 1x, 14.0 at 2.0x',
+        );
+      });
+
+      testWidgets('a text that disappears', (tester) async {
+        setViewport(tester, phonePortrait);
+        await expectFails(
+          () => expectTextGrows(
+            tester,
+            _screen(_below(page, const _OnlyWhenSmall(Text('Notice')))),
+          ),
+          '"Notice": missing at 2.0x',
         );
       });
 
@@ -191,6 +215,113 @@ void main() {
       await expectNoNewTruncation(tester, screen);
     });
   }
+
+  group('a text missing at 2x', () {
+    const notice = _OnlyWhenSmall(Text('Notice'));
+
+    testWidgets('fails', (tester) async {
+      setViewport(tester, phonePortrait);
+      await expectFails(
+        () => expectTextGrows(tester, _screen(const Center(child: notice))),
+        '"Notice": missing at 2.0x',
+      );
+    });
+
+    testWidgets('is accepted in mayDisappear, as a whole text', (tester) async {
+      setViewport(tester, phonePortrait);
+      final screen = _screen(const Center(child: notice));
+      await expectTextGrows(tester, screen, mayDisappear: {'Notice'});
+      await expectFails(
+        () => expectTextGrows(tester, screen, mayDisappear: {'Not'}),
+        '"Notice": missing at 2.0x',
+      );
+    });
+
+    testWidgets('is accepted when it is still there once', (tester) async {
+      setViewport(tester, phonePortrait);
+      await expectTextGrows(
+        tester,
+        _screen(const Column(children: [notice, Text('Notice')])),
+      );
+    });
+
+    testWidgets('is accepted when it changes at each opening', (tester) async {
+      setViewport(tester, phonePortrait);
+      var openings = 0;
+      final screen = ScreenCase(
+        'time',
+        (tester) => pumpPage(tester, Text('Opening ${++openings}')),
+        focusStops: const [],
+      );
+      await expectTextGrows(tester, screen);
+      expect(openings, 3);
+    });
+
+    testWidgets('is not looked for in an endless list', (tester) async {
+      setViewport(tester, phonePortrait);
+      await expectTextGrows(
+        tester,
+        _screen(ListView.builder(itemBuilder: (_, i) => Text('Row $i'))),
+      );
+    });
+
+    // Rows as tall as the window: the end is reached at 1x only.
+    testWidgets('is not looked for in a list that is too long at 2x', (
+      tester,
+    ) async {
+      setViewport(tester, phonePortrait);
+      await expectTextGrows(
+        tester,
+        _screen(
+          ListView.builder(
+            itemCount: 40,
+            itemBuilder: (context, i) => SizedBox(
+              height: MediaQuery.textScalerOf(context).scale(844),
+              child: Text('Row $i'),
+            ),
+          ),
+        ),
+      );
+    });
+  });
+
+  for (final MapEntry(key: name, value: page) in _pages.entries) {
+    testWidgets('a text of a $name pushed below the fold at 2x is found', (
+      tester,
+    ) async {
+      setViewport(tester, phonePortrait);
+      final screen = _screen(
+        page([
+          for (var i = 0; i < 30; i++) const Text('Same'),
+          const Text('Last'),
+          const SizedBox(height: 400),
+        ]),
+      );
+      await screen.open(tester);
+      expect(tester.getRect(find.text('Last')).bottom, lessThan(844));
+      await expectTextGrows(tester, screen);
+    });
+  }
+
+  testWidgets('a text cut with an ellipsis at 2x is not missing', (
+    tester,
+  ) async {
+    setViewport(tester, phonePortrait);
+    await expectTextGrows(
+      tester,
+      _screen(
+        const SizedBox(
+          width: 200,
+          child: Text(
+            'abcdefghij',
+            style: TextStyle(fontSize: 14),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+    );
+  });
 
   group('a list', () {
     testWidgets('inside a page of a page view has its control found', (
