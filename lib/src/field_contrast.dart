@@ -7,6 +7,7 @@ import 'package:all_screens_test/src/paragraphs.dart';
 import 'package:all_screens_test/src/pixels.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/scroll_through.dart';
+import 'package:all_screens_test/src/text_fields.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -17,12 +18,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// [minimumRatio] (WCAG 1.4.3 Contrast), read-only fields included.
 ///
 /// The colours are those the screens open with: an app with several themes
-/// calls this once per theme, inside a `group`. [textField] is the app's text
-/// field widget, such as `TextField`. One more test fails when no screen has
-/// it.
+/// calls this once per theme, inside a `group`. [textFields] are the types
+/// of the app's text fields, such as `{TextField}`. A field of another type
+/// fails, and one more test fails when no screen has any of them.
 void testFocusedFieldContrast(
   List<ScreenCase> screens, {
-  required Type textField,
+  required Set<Type> textFields,
   double minimumRatio = 4.5,
   List<TestViewport> viewports = const [phonePortrait],
 }) {
@@ -30,16 +31,19 @@ void testFocusedFieldContrast(
     screens,
     'has readable labels in its focused fields',
     viewports: viewports,
-    check: (tester, _) => expectFocusedFieldContrast(
-      tester,
-      find.byType(textField),
-      minimumRatio: minimumRatio,
-    ),
+    check: (tester, _) async {
+      await expectNoOtherTextFields(tester, textFields);
+      await expectFocusedFieldContrast(
+        tester,
+        findTextFields(textFields),
+        minimumRatio: minimumRatio,
+      );
+    },
   );
   testFoundSomewhere(
     screens,
-    description: '$textField',
-    finder: () => find.byType(textField),
+    description: textFields.join(' or '),
+    finder: () => findTextFields(textFields),
     viewports: viewports,
   );
 }
@@ -79,9 +83,12 @@ Future<void> _expectFieldContrast(
   double minimumRatio,
   String name,
 ) async {
-  final editable = tester.widget<EditableText>(
-    find.descendant(of: field, matching: find.byType(EditableText)),
+  final editableText = find.descendant(
+    of: field,
+    matching: find.byType(EditableText),
+    matchRoot: true,
   );
+  final editable = tester.widget<EditableText>(editableText);
   editable.focusNode.requestFocus();
   await _pumpAnimations(tester);
   if (!editable.focusNode.hasFocus) {
@@ -104,11 +111,7 @@ Future<void> _expectFieldContrast(
       reason: 'the contrast of "$text" in $name',
     );
   }
-  final value = tester
-      .state<EditableTextState>(
-        find.descendant(of: field, matching: find.byType(EditableText)),
-      )
-      .renderEditable;
+  final value = tester.state<EditableTextState>(editableText).renderEditable;
   final text = value.text?.toPlainText() ?? '';
   if (text.trim().isEmpty) {
     return;

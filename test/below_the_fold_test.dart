@@ -122,7 +122,7 @@ void main() {
         final screen = _screen(_below(page, row));
         await screen.open(tester);
         await expectFails(
-          () => expectLaidOut(tester, screen, textField: TextField),
+          () => expectLaidOut(tester, screen, textFields: {TextField}),
           'overflowed by 510 pixels',
         );
       });
@@ -148,7 +148,7 @@ void main() {
           focusStops: [() => find.text('Go'), () => find.text('Top')],
         );
         await screen.open(tester);
-        await expectLaidOut(tester, screen, textField: TextField);
+        await expectLaidOut(tester, screen, textFields: {TextField});
       }
 
       testWidgets('is found', (tester) async {
@@ -157,7 +157,11 @@ void main() {
           tester,
           TextButton(onPressed: () => taps++, child: const Text('Go')),
         );
-        await expectReceivesTap(tester, find.text('Go'), textField: TextField);
+        await expectReceivesTap(
+          tester,
+          find.text('Go'),
+          textFields: {TextField},
+        );
         await tester.tap(find.text('Go'));
         expect(taps, 1);
       });
@@ -210,7 +214,7 @@ void main() {
       await screen.open(tester);
       await expectFocusedFieldContrast(tester, find.byType(TextField));
       await expectMaxWidth(tester, find.byType(TextField), 390);
-      await expectLaidOut(tester, screen, textField: TextField);
+      await expectLaidOut(tester, screen, textFields: {TextField});
       await expectTextGrows(tester, screen);
       await expectNoNewTruncation(tester, screen);
     });
@@ -338,7 +342,11 @@ void main() {
         ),
       );
       for (final name in ['Two', 'One']) {
-        await expectReceivesTap(tester, find.text(name), textField: TextField);
+        await expectReceivesTap(
+          tester,
+          find.text(name),
+          textFields: {TextField},
+        );
       }
     });
 
@@ -354,7 +362,8 @@ void main() {
         ),
       );
       await expectFails(
-        () => expectReceivesTap(tester, find.text('Go'), textField: TextField),
+        () =>
+            expectReceivesTap(tester, find.text('Go'), textFields: {TextField}),
         'missing or doubled',
       );
       expect(controller.offset, 700);
