@@ -1,0 +1,275 @@
+import 'package:all_screens_test/all_screens_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fixtures.dart';
+
+/// Expects [check] to fail with a message that contains [message].
+Future<void> expectFails(Future<void> Function() check, String message) =>
+    expectLater(
+      check,
+      throwsA(
+        isA<TestFailure>().having(
+          (e) => e.message,
+          'message',
+          contains(message),
+        ),
+      ),
+    );
+
+List<Finder> texts(List<String> labels) => [
+  for (final label in labels) find.text(label),
+];
+
+void main() {
+  final screens = [formScreen, dialogScreen];
+
+  group('screens that pass', () {
+    testLayout(screens, textField: TextField);
+    testLargeText(screens, textField: TextField);
+    testKeyboardNavigation(
+      screens,
+      dialog: AlertDialog,
+      showsFocus: (_) => true,
+    );
+    testSoftKeyboard([
+      FormCase(formScreen, submit: () => find.text('Submit')),
+    ], textField: TextField);
+    testMaxWidth(
+      screens,
+      description: 'button',
+      finder: () => find.bySubtype<ButtonStyleButton>(),
+      maxWidth: 200,
+      viewports: const [desktopWindow],
+    );
+    testTitlePosition(
+      screens,
+      titles: {'form': () => find.text('Title')},
+      top: 56,
+    );
+  });
+
+  group('named', () {
+    test('finds the case with that name', () {
+      expect(screens.named('dialog'), dialogScreen);
+    });
+
+    test('refuses a name with no case, or with two', () {
+      expect(() => screens.named('other'), throwsArgumentError);
+      expect(() => [formScreen, formScreen].named('form'), throwsArgumentError);
+    });
+  });
+
+  group('the window', () {
+    testWidgets('gets the size and the text scale of the test', (tester) async {
+      setViewport(tester, phonePortrait);
+      setTextScale(tester, 2);
+      await pumpPage(tester, const Text('x'));
+
+      final media = MediaQuery.of(tester.element(find.text('x')));
+      expect(media.size, phonePortrait.size);
+      expect(media.textScaler.scale(10), 20);
+    });
+
+    testWidgets('is back to its own size and scale afterwards', (tester) async {
+      expect(tester.view.physicalSize, const Size(2400, 1800));
+      expect(tester.platformDispatcher.textScaleFactor, 1);
+    });
+  });
+
+  group('layout fails on', () {
+    testWidgets('an overflow', (tester) async {
+      final screen = ScreenCase(
+        'wide',
+        (tester) => pumpPage(
+          tester,
+          const Row(children: [SizedBox(width: 5000, height: 10)]),
+        ),
+        focusStops: const [],
+      );
+      await screen.open(tester);
+      await expectFails(
+        () => expectLaidOut(tester, screen, textField: TextField),
+        'overflowed',
+      );
+    });
+
+    testWidgets('a missing control', (tester) async {
+      await pumpPage(tester, button('One'));
+      await expectFails(
+        () => expectReceivesTap(tester, find.text('Two'), textField: TextField),
+        'missing or doubled',
+      );
+    });
+
+    testWidgets('a covered control', (tester) async {
+      await pumpPage(
+        tester,
+        Stack(
+          children: [
+            button('One'),
+            const Positioned.fill(child: ColoredBox(color: Colors.red)),
+          ],
+        ),
+      );
+      await expectFails(
+        () => expectReceivesTap(tester, find.text('One'), textField: TextField),
+        'does not receive a tap',
+      );
+    });
+
+    testWidgets('a widget over the maximum width', (tester) async {
+      await pumpPage(tester, const SizedBox(width: 201, child: Text('x')));
+      await expectFails(
+        () async => expectMaxWidth(find.byType(SizedBox).first, 200),
+        'wide',
+      );
+    });
+  });
+
+  group('keyboard navigation fails on', () {
+    Future<void> openThree(WidgetTester tester) => pumpPage(
+      tester,
+      Column(children: [button('One'), button('Two'), button('Three')]),
+    );
+
+    testWidgets('stops in another order', (tester) async {
+      await openThree(tester);
+      final stops = texts(['One', 'Three', 'Two']);
+      await expectFails(() => expectTabOrder(tester, stops), 'Expected');
+      await expectFails(
+        () => expectReverseTabOrder(tester, stops),
+        'previous stop',
+      );
+    });
+
+    testWidgets('a control that is not a declared stop', (tester) async {
+      await openThree(tester);
+      final stops = texts(['One', 'Two']);
+      await expectFails(() => expectTabOrder(tester, stops), 'unknown control');
+      await expectFails(
+        () => expectReverseTabOrder(tester, stops),
+        'left the screen',
+      );
+    });
+
+    testWidgets('a stop Tab does not reach', (tester) async {
+      await pumpPage(
+        tester,
+        Column(
+          children: [
+            button('One'),
+            ExcludeFocus(child: button('Two')),
+          ],
+        ),
+      );
+      final stops = texts(['One', 'Two']);
+      await expectFails(() => expectTabOrder(tester, stops), 'Expected');
+      await expectFails(() => focusStop(tester, stops, 1), 'never reached');
+    });
+
+    testWidgets('a control that does not show its focus', (tester) async {
+      await openThree(tester);
+      await expectFails(
+        () => expectFocusShown(tester, stopCount: 3, showsFocus: (_) => false),
+        'Tab 0',
+      );
+    });
+
+    testWidgets('focus outside the dialog', (tester) async {
+      await openThree(tester);
+      await expectFails(
+        () => expectFocusStaysIn(tester, AlertDialog),
+        'outside the dialog',
+      );
+    });
+  });
+
+  testWidgets('focusStop moves focus to the stop it is given', (tester) async {
+    await formScreen.open(tester);
+    await focusStop(tester, formScreen.finders, 2);
+    expect(focusedStop(tester, formScreen.finders), 2);
+  });
+
+  testWidgets('focusedStop prefers the stop closest in size', (tester) async {
+    await pumpPage(
+      tester,
+      Focus(
+        autofocus: true,
+        child: SizedBox(
+          key: const Key('document'),
+          width: 400,
+          height: 400,
+          child: Center(child: button('Inside')),
+        ),
+      ),
+    );
+    final stops = [find.text('Inside'), find.byKey(const Key('document'))];
+    expect(focusedStop(tester, stops), 1);
+  });
+
+  group('the on-screen keyboard check fails on', () {
+    testWidgets('a form that does not make room for it', (tester) async {
+      final visible = raiseSoftKeyboard(tester, 200);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            resizeToAvoidBottomInset: false,
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [const TextField(), button('Submit')],
+              ),
+            ),
+          ),
+        ),
+      );
+      await expectFails(
+        () => expectFieldsAbove(
+          tester,
+          find.byType(TextField),
+          visible,
+          typedText: 'a',
+        ),
+        'field 0 is at',
+      );
+      await expectFails(
+        () => expectScrollsInto(tester, find.text('Submit'), visible),
+        'the submit button is at',
+      );
+    });
+
+    testWidgets('a form with no field', (tester) async {
+      final visible = raiseSoftKeyboard(tester, 200);
+      await pumpPage(tester, button('Submit'));
+      await expectFails(
+        () => expectFieldsAbove(
+          tester,
+          find.byType(TextField),
+          visible,
+          typedText: 'a',
+        ),
+        'no text field',
+      );
+    });
+  });
+
+  testWidgets('the title check counts from the safe area', (tester) async {
+    tester.view.padding = FakeViewPadding(
+      top: 20 * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.resetPadding);
+    await pumpPage(
+      tester,
+      const SafeArea(
+        child: Padding(padding: EdgeInsets.only(top: 56), child: Text('T')),
+      ),
+    );
+    expectTitleAt(tester, find.text('T'), 56);
+    await expectFails(
+      () async => expectTitleAt(tester, find.text('T'), 57),
+      'Expected',
+    );
+  });
+}

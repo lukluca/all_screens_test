@@ -1,0 +1,58 @@
+import 'package:all_screens_test/all_screens_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Pumps [body] as a page of a Material app.
+Future<void> pumpPage(WidgetTester tester, Widget body) async {
+  await tester.pumpWidget(MaterialApp(home: Scaffold(body: body)));
+  await tester.pumpAndSettle();
+}
+
+/// A text button called [label].
+Widget button(String label) => TextButton(onPressed: () {}, child: Text(label));
+
+/// A scrolling form with a title, two fields and a submit button.
+final formScreen = ScreenCase(
+  'form',
+  (tester) => pumpPage(
+    tester,
+    SingleChildScrollView(
+      child: Column(
+        children: [
+          const SizedBox(height: 56),
+          const Text('Title'),
+          const TextField(decoration: InputDecoration(labelText: 'Email')),
+          const TextField(decoration: InputDecoration(labelText: 'Password')),
+          const SizedBox(height: 300),
+          SizedBox(width: 200, child: button('Submit')),
+        ],
+      ),
+    ),
+  ),
+  focusStops: [
+    () => find.text('Email'),
+    () => find.text('Password'),
+    () => find.text('Submit'),
+  ],
+);
+
+/// A dialog with two actions, above a page with a button.
+final dialogScreen = ScreenCase('dialog', isModal: true, (tester) async {
+  await pumpPage(
+    tester,
+    Builder(
+      builder: (context) => TextButton(
+        onPressed: () => showDialog<void>(
+          context: context,
+          builder: (_) => AlertDialog(
+            title: const Text('Sure?'),
+            actions: [button('No'), button('Yes')],
+          ),
+        ),
+        child: const Text('Open'),
+      ),
+    ),
+  );
+  await tester.tap(find.text('Open'));
+  await tester.pumpAndSettle();
+}, focusStops: [() => find.text('No'), () => find.text('Yes')]);

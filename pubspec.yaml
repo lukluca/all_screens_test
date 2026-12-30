@@ -1,0 +1,24 @@
+name: all_screens_test
+description: >-
+  Runs the same accessibility checks on every screen of a Flutter app: keyboard
+  order, large text, window sizes, on-screen keyboard and title position.
+version: 0.1.0
+repository: https://github.com/lukluca/all_screens_test
+topics:
+  - accessibility
+  - testing
+  - wcag
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+
+dev_dependencies:
+  material_ui: ^1.11.1
+  very_good_analysis: ^11.0.0

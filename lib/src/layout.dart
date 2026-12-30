@@ -1,0 +1,97 @@
+import 'package:all_screens_test/src/screen_case.dart';
+import 'package:all_screens_test/src/viewports.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Registers a test per screen and window: nothing overflows, and every focus
+/// stop receives a tap (WCAG 1.3.4 Orientation, 1.4.10 Reflow).
+///
+/// [textField] is the app's text field widget, such as `TextField`.
+void testLayout(
+  List<ScreenCase> screens, {
+  required Type textField,
+  List<TestViewport> viewports = allViewports,
+}) {
+  for (final viewport in viewports) {
+    group('${viewport.name} (${viewport.size.width.toInt()}x'
+        '${viewport.size.height.toInt()})', () {
+      for (final screen in screens) {
+        testWidgets('${screen.name} lays out without overflow and every '
+            'control is reachable', (tester) async {
+          setViewport(tester, viewport);
+          await screen.open(tester);
+          await expectLaidOut(tester, screen, textField: textField);
+        });
+      }
+    });
+  }
+}
+
+/// Registers a test per screen and window: no widget found by [finder] is
+/// wider than [maxWidth].
+void testMaxWidth(
+  List<ScreenCase> screens, {
+  required String description,
+  required Finder Function() finder,
+  required double maxWidth,
+  required List<TestViewport> viewports,
+}) {
+  for (final viewport in viewports) {
+    for (final screen in screens) {
+      testWidgets('${viewport.name}: ${screen.name} has no $description wider '
+          'than ${maxWidth.toInt()}', (tester) async {
+        setViewport(tester, viewport);
+        await screen.open(tester);
+        expectMaxWidth(finder(), maxWidth);
+      });
+    }
+  }
+}
+
+/// Expects the open [screen] to have thrown no layout error, and each of its
+/// focus stops to receive a tap.
+Future<void> expectLaidOut(
+  WidgetTester tester,
+  ScreenCase screen, {
+  required Type textField,
+}) async {
+  expect(tester.takeException(), isNull);
+  for (final stop in screen.focusStops) {
+    await expectReceivesTap(tester, stop(), textField: textField);
+  }
+  expect(tester.takeException(), isNull);
+}
+
+/// Expects [control] to be on the page once, and to receive a tap at its
+/// centre after being scrolled into view.
+///
+/// A [control] inside a [textField], such as its floating label, stands for
+/// the whole field.
+Future<void> expectReceivesTap(
+  WidgetTester tester,
+  Finder control, {
+  required Type textField,
+}) async {
+  expect(control, findsOneWidget, reason: 'a control is missing or doubled');
+  final field = find.ancestor(of: control, matching: find.byType(textField));
+  final target = field.evaluate().isEmpty ? control : field;
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  expect(
+    target.hitTestable(),
+    findsOneWidget,
+    reason: 'a control does not receive a tap, even after scrolling',
+  );
+}
+
+/// Expects no widget found by [finder] to be wider than [maxWidth].
+void expectMaxWidth(Finder finder, double maxWidth) {
+  for (final element in finder.evaluate()) {
+    final width = (element.renderObject! as RenderBox).size.width;
+    expect(
+      width,
+      lessThanOrEqualTo(maxWidth),
+      reason: '${element.widget} is $width wide',
+    );
+  }
+}
