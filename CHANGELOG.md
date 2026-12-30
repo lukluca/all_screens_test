@@ -5,6 +5,10 @@
   do the same for an app's own checks.
 - **Breaking:** `testTitlePosition` throws an `ArgumentError` for a screen that
   is not in `titles`. Name it in the new `withoutTitle` to leave it out.
+- Keyboard navigation accepts a screen with no focus stops, and fails when Tab
+  reaches a control on it.
+- Keyboard navigation supports lazy lists, such as a `ListView`.
+- Keyboard navigation reports an undeclared control around a declared stop.
 
 ## 0.1.0
 
