@@ -156,10 +156,7 @@ void main() {
           ),
         ),
       );
-      await expectFails(
-        () => expectLater(tester, meetsGuideline(androidTapTargetGuideline)),
-        'tap target size',
-      );
+      await expectFails(() => expectTapTargets(tester), 'tap target size');
     });
 
     testWidgets('fail on a button with no name', (tester) async {
@@ -187,6 +184,205 @@ void main() {
         const TextField(decoration: InputDecoration(hintText: 'Search')),
       );
       await expectScreenReaderNames(tester);
+    });
+  });
+
+  group('below the fold', () {
+    Widget target(double size) => GestureDetector(
+      onTap: () {},
+      child: SizedBox(width: size, height: size, child: const Text('x')),
+    );
+    final noName = IconButton(onPressed: () {}, icon: const Icon(Icons.add));
+
+    Widget down(double top, Widget child, {double bottom = 0}) =>
+        SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.only(top: top, bottom: bottom),
+            child: Center(child: child),
+          ),
+        );
+
+    Future<void> expectSmall(WidgetTester tester) =>
+        expectFails(() => expectTapTargets(tester), 'tap target size');
+    Future<void> expectNoName(WidgetTester tester) =>
+        expectFails(() => expectScreenReaderNames(tester), 'semantic label');
+
+    for (final top in [100.0, 2000.0]) {
+      testWidgets('fails on a small target $top down', (tester) async {
+        await pumpPage(tester, down(top, target(20), bottom: 10));
+        await expectSmall(tester);
+      });
+
+      testWidgets('fails on a button with no name $top down', (tester) async {
+        await pumpPage(tester, down(top, noName));
+        await expectNoName(tester);
+      });
+
+      testWidgets('fails on a field with no name $top down', (tester) async {
+        await pumpPage(tester, down(top, const TextField()));
+        await expectFails(
+          () => expectScreenReaderNames(tester),
+          'text fields with no name',
+        );
+      });
+    }
+
+    testWidgets('fails on a small target at the end of a page with a bar', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(),
+            body: down(2000, target(20), bottom: 10),
+          ),
+        ),
+      );
+      await expectSmall(tester);
+    });
+
+    // Every position cuts some of them, at both ends of the area.
+    final large = [for (var i = 0; i < 60; i++) Center(child: target(48))];
+
+    testWidgets('accepts large targets cut by a bar', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(toolbarHeight: 61),
+            bottomNavigationBar: const SizedBox(height: 50),
+            body: SingleChildScrollView(child: Column(children: large)),
+          ),
+        ),
+      );
+      await expectTapTargets(tester);
+    });
+
+    testWidgets('accepts large targets cut by a pinned header', (tester) async {
+      await pumpPage(
+        tester,
+        CustomScrollView(
+          slivers: [
+            const SliverAppBar(pinned: true, toolbarHeight: 61),
+            SliverList.list(children: large),
+          ],
+        ),
+      );
+      await expectTapTargets(tester);
+    });
+
+    testWidgets('reaches a row that scrolls inside the page', (tester) async {
+      await pumpPage(
+        tester,
+        down(
+          2000,
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [const SizedBox(width: 3000), noName]),
+          ),
+        ),
+      );
+      await expectNoName(tester);
+    });
+
+    testWidgets('reaches the second of two areas side by side', (tester) async {
+      await pumpPage(
+        tester,
+        Row(
+          children: [
+            Expanded(child: down(2000, const Text('Fine'))),
+            Expanded(child: down(2000, noName)),
+          ],
+        ),
+      );
+      await expectNoName(tester);
+    });
+
+    testWidgets('reaches the list of a nested scroll view', (tester) async {
+      await pumpPage(
+        tester,
+        NestedScrollView(
+          headerSliverBuilder: (_, _) => [
+            const SliverAppBar(expandedHeight: 200),
+          ],
+          body: ListView(children: [const SizedBox(height: 2000), noName]),
+        ),
+      );
+      await expectNoName(tester);
+    });
+
+    testWidgets('reaches every page, and goes back to the first', (
+      tester,
+    ) async {
+      final seen = <int>[];
+      Future<void> open(Widget last) => pumpPage(
+        tester,
+        PageView(
+          key: UniqueKey(),
+          onPageChanged: seen.add,
+          children: [const Text('One'), const Text('Two'), last],
+        ),
+      );
+      await open(const Text('Three'));
+      await expectScreenReaderNames(tester);
+      expect(seen, [1, 2, 0]);
+      expect(find.text('One'), findsOneWidget);
+
+      await open(noName);
+      await expectNoName(tester);
+    });
+
+    testWidgets('leaves alone an area the user cannot scroll', (tester) async {
+      await pumpPage(
+        tester,
+        PageView(
+          physics: const NeverScrollableScrollPhysics(),
+          children: [const Text('One'), noName],
+        ),
+      );
+      await expectScreenReaderNames(tester);
+    });
+
+    testWidgets('starts before where the page opens, and goes back there', (
+      tester,
+    ) async {
+      final controller = ScrollController(initialScrollOffset: 1500);
+      addTearDown(controller.dispose);
+      Future<void> open(Widget first) => pumpPage(
+        tester,
+        ListView(
+          controller: controller,
+          children: [first, const SizedBox(height: 4000)],
+        ),
+      );
+      await open(const Text('Fine'));
+      await expectScreenReaderNames(tester);
+      expect(controller.offset, 1500);
+
+      await open(noName);
+      await expectNoName(tester);
+    });
+
+    testWidgets('stops in an endless list that never settles', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView.builder(
+              itemBuilder: (_, i) => i.isEven
+                  ? const SizedBox(height: 500)
+                  : const Center(child: CircularProgressIndicator()),
+            ),
+          ),
+        ),
+      );
+      await expectScreenReaderNames(tester);
+    });
+
+    testWidgets('evaluates another guideline at each position', (tester) async {
+      await pumpPage(tester, down(2000, noName));
+      await expectFails(
+        () => expectTapTargets(tester, guideline: labeledTapTargetGuideline),
+        'semantic label',
+      );
     });
   });
 

@@ -1,3 +1,9 @@
+## Unreleased
+
+- `testTapTargets` and `testScreenReaderNames` scroll through the page, and no
+  longer miss what is below the fold.
+- `expectTapTargets` checks a screen that is already open.
+
 ## 0.1.0
 
 - First version: keyboard navigation, focus in view, large text, truncated

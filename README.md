@@ -78,4 +78,8 @@ void main() {
 - The on-screen keyboard is only the space it takes, not a real keyboard.
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
 - `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do.
+- `testTapTargets` and `testScreenReaderNames` scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
+  - what an area shows only by code, with `NeverScrollableScrollPhysics`;
+  - what is more than 50 windows away from where a list opens, since a list can be endless;
+  - for the size of a tap target, a control that is never whole in its area, such as one longer than the area.
 - These checks do not replace a walkthrough on a device with a screen reader.
