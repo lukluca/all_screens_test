@@ -11,8 +11,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Registers a test per screen and window: while each text field has focus,
-/// its label and its other texts have a contrast of at least [minimumRatio]
-/// (WCAG 1.4.3 Contrast), read-only fields included.
+/// its label, its value and its other texts have a contrast of at least
+/// [minimumRatio] (WCAG 1.4.3 Contrast), read-only fields included.
 ///
 /// The colours are those the screens open with: an app with several themes
 /// calls this once per theme, inside a `group`. [textField] is the app's text
@@ -76,26 +76,96 @@ Future<void> expectFocusedFieldContrast(
         reason: 'the contrast of "$text" in the focused field $i',
       );
     }
+    final value = tester
+        .state<EditableTextState>(
+          find.descendant(of: field, matching: find.byType(EditableText)),
+        )
+        .renderEditable;
+    final text = value.text?.toPlainText() ?? '';
+    if (text.trim().isEmpty) {
+      continue;
+    }
+    expect(
+      await _valueContrast(tester, value),
+      greaterThanOrEqualTo(minimumRatio),
+      reason: 'the contrast of "$text" in the focused field $i',
+    );
+  }
+}
+
+/// The contrast of the value [editable] draws, read without its cursor and its
+/// selection: both can cover more pixels than the letters.
+Future<double> _valueContrast(
+  WidgetTester tester,
+  RenderEditable editable,
+) async {
+  final (showCursor, selectionColor) = (
+    editable.showCursor,
+    editable.selectionColor,
+  );
+  final hidden = ValueNotifier(false);
+  editable
+    ..showCursor = hidden
+    ..selectionColor = null;
+  await tester.pump();
+  try {
+    final letters = editable
+        .getBoxesForSelection(
+          TextSelection(
+            baseOffset: 0,
+            extentOffset: editable.text!.toPlainText().length,
+          ),
+        )
+        .map((box) => box.toRect())
+        .reduce((all, box) => all.expandToInclude(box));
+    // A value longer than its field is scrolled, and only partly drawn.
+    final visible = letters.intersect(Offset.zero & editable.size);
+    // Only the sides get a margin: the line under a field can be right below
+    // its value.
+    return await _contrastIn(
+      tester,
+      editable,
+      Rect.fromLTRB(
+        visible.left - _margin,
+        visible.top,
+        visible.right + _margin,
+        visible.bottom,
+      ),
+    );
+  } finally {
+    editable
+      ..showCursor = showCursor
+      ..selectionColor = selectionColor;
+    hidden.dispose();
+    await tester.pump();
   }
 }
 
 /// The contrast ratio between the two most frequent colours drawn where [box]
-/// is: the background's and the text's.
-Future<double> renderedContrast(WidgetTester tester, RenderBox box) async {
+/// is: the background's and the text's. What is outside the window is left out.
+Future<double> renderedContrast(WidgetTester tester, RenderBox box) =>
+    _contrastIn(tester, box, (Offset.zero & box.size).inflate(_margin));
+
+/// The contrast ratio in [area], in the coordinates of [box].
+Future<double> _contrastIn(
+  WidgetTester tester,
+  RenderBox box,
+  Rect area,
+) async {
   final view = tester.binding.renderViews.firstWhere(
     (view) => view.flutterView == tester.view,
   );
   final pixelRatio = tester.view.devicePixelRatio;
-  final logical = MatrixUtils.transformRect(
-    box.getTransformTo(null),
-    Offset.zero & box.size,
-  ).inflate(_margin);
+  final logical = MatrixUtils.transformRect(box.getTransformTo(null), area);
   final physical = Rect.fromLTRB(
     logical.left * pixelRatio,
     logical.top * pixelRatio,
     logical.right * pixelRatio,
     logical.bottom * pixelRatio,
-  );
+  ).intersect(Offset.zero & tester.view.physicalSize);
+  if (physical.isEmpty) {
+    return 1;
+  }
   // The tests have no other access to the pixels of the window.
   // ignore: invalid_use_of_protected_member
   final layer = view.layer! as OffsetLayer;
@@ -108,7 +178,11 @@ Future<double> renderedContrast(WidgetTester tester, RenderBox box) async {
 
   final counts = <int, int>{};
   for (var i = 0; i < pixels!.lengthInBytes; i += 4) {
-    counts.update(pixels.getUint32(i), (n) => n + 1, ifAbsent: () => 1);
+    final color = pixels.getUint32(i);
+    if (color & 0xFF != 0xFF) {
+      continue; // Transparent, even in part: its colour on screen is unknown.
+    }
+    counts.update(color, (n) => n + 1, ifAbsent: () => 1);
   }
   final colors = counts.keys.toList()
     ..sort((a, b) => counts[b]!.compareTo(counts[a]!));

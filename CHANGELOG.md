@@ -1,5 +1,8 @@
 ## Unreleased
 
+- `testFocusedFieldContrast` checks the value of a filled field too.
+- `renderedContrast` leaves out what is outside the window: a text flush with
+  its edge no longer reads as 21:1.
 - `testFocusedFieldContrast` and `testMaxWidth` fail when their type or finder
   matches on no screen at all. `testFoundSomewhere` and `expectFoundSomewhere`
   do the same for an app's own checks.
