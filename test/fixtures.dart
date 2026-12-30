@@ -37,7 +37,7 @@ final formScreen = ScreenCase(
 );
 
 /// A dialog with two actions, above a page with a button.
-final dialogScreen = ScreenCase('dialog', isModal: true, (tester) async {
+final dialogScreen = ScreenCase('dialog', modal: AlertDialog, (tester) async {
   await pumpPage(
     tester,
     Builder(
@@ -56,3 +56,24 @@ final dialogScreen = ScreenCase('dialog', isModal: true, (tester) async {
   await tester.tap(find.text('Open'));
   await tester.pumpAndSettle();
 }, focusStops: [() => find.text('No'), () => find.text('Yes')]);
+
+/// A modal bottom sheet with two actions, above a page with a button.
+final sheetScreen = ScreenCase('sheet', modal: BottomSheet, (tester) async {
+  await pumpPage(
+    tester,
+    Builder(
+      builder: (context) => TextButton(
+        onPressed: () => showModalBottomSheet<void>(
+          context: context,
+          builder: (_) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [button('Share'), button('Delete')],
+          ),
+        ),
+        child: const Text('Open'),
+      ),
+    ),
+  );
+  await tester.tap(find.text('Open'));
+  await tester.pumpAndSettle();
+}, focusStops: [() => find.text('Share'), () => find.text('Delete')]);

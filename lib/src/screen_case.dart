@@ -2,14 +2,14 @@ import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// One screen, or one dialog, of the app under test.
+/// One screen, or one modal such as a dialog, of the app under test.
 class ScreenCase {
   /// Creates a case named [name], shown by [open].
   const ScreenCase(
     this.name,
     this.open, {
     required this.focusStops,
-    this.isModal = false,
+    this.modal,
   });
 
   /// For test descriptions; unique in a list of cases.
@@ -41,9 +41,12 @@ class ScreenCase {
   /// Empty for a screen with no controls, where Tab must reach nothing.
   final List<Finder Function()> focusStops;
 
-  /// Whether this case is a dialog on top of another screen, whose keyboard
-  /// focus must stay inside it.
-  final bool isModal;
+  /// The widget that contains this case when it is a modal on top of another
+  /// screen, such as `AlertDialog` or `BottomSheet`: keyboard focus must stay
+  /// inside it. It is matched by its exact type, not by a supertype.
+  ///
+  /// `null` for a case that is not a modal.
+  final Type? modal;
 }
 
 /// Opens [screen] from scratch with the system text scale at [scale].
