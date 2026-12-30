@@ -230,7 +230,7 @@ void main() {
     testWidgets('a widget over the maximum width', (tester) async {
       await pumpPage(tester, const SizedBox(width: 201, child: Text('x')));
       await expectFails(
-        () async => expectMaxWidth(find.byType(SizedBox).first, 200),
+        () => expectMaxWidth(tester, find.byType(SizedBox).first, 200),
         'wide',
       );
     });

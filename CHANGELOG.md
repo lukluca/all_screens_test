@@ -14,6 +14,11 @@
   `titles`. Name it in `withoutTitle` to leave it out.
 - `testTapTargets` and `testScreenReaderNames` scroll through the page, and no
   longer miss what is below the fold.
+- The checks on field contrast, text growth, truncated text, maximum width and
+  overflows scroll through the page too, and no longer miss what is below the
+  fold of a lazy list, such as a `ListView`. So does `testFoundSomewhere`.
+- **Breaking:** `expectMaxWidth` takes the tester first and returns a `Future`,
+  to scroll through the page. Await it.
 - `expectTapTargets` checks a screen that is already open.
 - Keyboard navigation accepts a screen with no focus stops, and fails when Tab
   reaches a control on it.

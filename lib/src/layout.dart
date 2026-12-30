@@ -1,6 +1,7 @@
 import 'package:all_screens_test/src/each_screen.dart';
 import 'package:all_screens_test/src/found_somewhere.dart';
 import 'package:all_screens_test/src/screen_case.dart';
+import 'package:all_screens_test/src/scroll_through.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,7 +36,7 @@ void testMaxWidth(
     screens,
     'has no $description wider than ${maxWidth.toInt()}',
     viewports: viewports,
-    check: (_, _) async => expectMaxWidth(finder(), maxWidth),
+    check: (tester, _) => expectMaxWidth(tester, finder(), maxWidth),
   );
   testFoundSomewhere(
     screens,
@@ -46,7 +47,8 @@ void testMaxWidth(
 }
 
 /// Expects the open [screen] to have thrown no layout error, and each of its
-/// focus stops to receive a tap.
+/// focus stops to receive a tap. It then scrolls through the page, and expects
+/// what comes into view to throw no layout error either.
 Future<void> expectLaidOut(
   WidgetTester tester,
   ScreenCase screen, {
@@ -56,6 +58,10 @@ Future<void> expectLaidOut(
   for (final stop in screen.focusStops) {
     await expectReceivesTap(tester, stop(), textField: textField);
   }
+  await scrollThrough(
+    tester,
+    () async => expect(tester.takeException(), isNull),
+  );
   expect(tester.takeException(), isNull);
 }
 
@@ -81,8 +87,13 @@ Future<void> expectReceivesTap(
   );
 }
 
-/// Expects no widget found by [finder] to be wider than [maxWidth].
-void expectMaxWidth(Finder finder, double maxWidth) {
+/// Expects no widget found by [finder] to be wider than [maxWidth], scrolling
+/// through the page to reach them all.
+Future<void> expectMaxWidth(
+  WidgetTester tester,
+  Finder finder,
+  double maxWidth,
+) => scrollThrough(tester, () async {
   for (final element in finder.evaluate()) {
     final width = (element.renderObject! as RenderBox).size.width;
     expect(
@@ -91,4 +102,4 @@ void expectMaxWidth(Finder finder, double maxWidth) {
       reason: '${element.widget} is $width wide',
     );
   }
-}
+});

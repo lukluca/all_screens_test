@@ -1,23 +1,84 @@
+import 'package:all_screens_test/src/scroll_through.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The visible texts under [scope], or on the whole screen, without icons.
-List<RenderParagraph> visibleParagraphs({Finder? scope}) {
-  final paragraphs = find.byElementPredicate(
-    (element) =>
-        element is RenderObjectElement &&
-        element.renderObject is RenderParagraph &&
-        element.findAncestorWidgetOfExactType<Icon>() == null &&
-        !_isTransparent(element.renderObject),
-  );
-  final found = scope == null
-      ? paragraphs
-      : find.descendant(of: scope, matching: paragraphs);
-  return [
-    for (final element in found.evaluate())
-      element.renderObject! as RenderParagraph,
-  ];
+/// Finds every text that is built, icons included.
+final Finder allParagraphs = find.byElementPredicate(
+  (element) =>
+      element is RenderObjectElement && element.renderObject is RenderParagraph,
+);
+
+/// Finds the visible texts that are built, without icons.
+final Finder visibleParagraphs = find.byElementPredicate(
+  (element) =>
+      element is RenderObjectElement &&
+      element.renderObject is RenderParagraph &&
+      element.findAncestorWidgetOfExactType<Icon>() == null &&
+      !_isTransparent(element.renderObject),
+);
+
+/// Calls [read] once on each of the [paragraphs] of the open screen, scrolling
+/// through the page to reach them all.
+///
+/// Each one is read where it is first found: on the screen as it opened, then
+/// from the start of each scrolling area on.
+Future<void> readParagraphs(
+  WidgetTester tester,
+  Finder paragraphs,
+  void Function(RenderParagraph paragraph) read,
+) async {
+  final elements = Set<Element>.identity();
+  final places = <_Place>{};
+  await scrollThrough(tester, () async {
+    for (final element in paragraphs.evaluate()) {
+      // The place is only looked up for an element not seen yet.
+      if (elements.add(element) && places.add(_Place(element))) {
+        read(element.renderObject! as RenderParagraph);
+      }
+    }
+  });
+}
+
+/// Where a text is in the widget tree, and what it says.
+///
+/// A lazy list disposes a row that is scrolled away, and builds it again as
+/// other objects: they have the same place, as the index of the row is in it.
+@immutable
+class _Place {
+  _Place(Element element)
+    : _text = (element.renderObject! as RenderParagraph).text.toPlainText(),
+      _slots = _slotsOf(element);
+
+  final String _text;
+
+  /// The slot of the text in its parent, of that one in its own, and so on.
+  final List<Object?> _slots;
+
+  static List<Object?> _slotsOf(Element element) {
+    final slots = [_slotOf(element)];
+    element.visitAncestorElements((ancestor) {
+      slots.add(_slotOf(ancestor));
+      return true;
+    });
+    return slots;
+  }
+
+  /// An indexed slot also holds the element before, which can be rebuilt.
+  static Object? _slotOf(Element element) => switch (element.slot) {
+    IndexedSlot(:final index) => index,
+    final slot => slot,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Place &&
+      other._text == _text &&
+      listEquals(other._slots, _slots);
+
+  @override
+  int get hashCode => Object.hash(_text, Object.hashAll(_slots));
 }
 
 bool _isTransparent(RenderObject object) {

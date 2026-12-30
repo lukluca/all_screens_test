@@ -24,16 +24,17 @@ void testTextGrowth(
 );
 
 /// Opens [screen] at 1x and at [scale], and expects every text on both to be
-/// [scale] times larger. A text on only one of the two is not compared.
+/// [scale] times larger, scrolling through the page to reach them all. A text
+/// on only one of the two is not compared.
 Future<void> expectTextGrows(
   WidgetTester tester,
   ScreenCase screen, {
   double scale = 2,
 }) async {
   await openAtScale(tester, screen, 1);
-  final before = _fontSizes();
+  final before = await _fontSizes(tester);
   await openAtScale(tester, screen, scale);
-  final after = _fontSizes();
+  final after = await _fontSizes(tester);
 
   final stuck = [
     for (final MapEntry(key: text, value: sizes) in before.entries)
@@ -48,16 +49,15 @@ String _growth(String text, double before, double after, double scale) =>
     '"$text": ${before.toStringAsFixed(1)} at 1x, '
     '${after.toStringAsFixed(1)} at ${scale}x';
 
-/// The drawn font sizes of each text on screen, smallest first.
-Map<String, List<double>> _fontSizes() {
+/// The drawn font sizes of each text on the page, smallest first.
+Future<Map<String, List<double>>> _fontSizes(WidgetTester tester) async {
   final sizes = <String, List<double>>{};
-  for (final paragraph in visibleParagraphs()) {
+  await readParagraphs(tester, visibleParagraphs, (paragraph) {
     final text = paragraph.text.toPlainText();
-    if (text.trim().isEmpty) {
-      continue;
+    if (text.trim().isNotEmpty) {
+      sizes.putIfAbsent(text, () => []).add(_fontSize(paragraph));
     }
-    sizes.putIfAbsent(text, () => []).add(_fontSize(paragraph));
-  }
+  });
   for (final list in sizes.values) {
     list.sort();
   }
