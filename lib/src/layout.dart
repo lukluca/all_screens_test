@@ -2,6 +2,7 @@ import 'package:all_screens_test/src/each_screen.dart';
 import 'package:all_screens_test/src/found_somewhere.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/scroll_through.dart';
+import 'package:all_screens_test/src/settle.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,7 +84,7 @@ Future<void> expectReceivesTap(
   final field = find.ancestor(of: control, matching: find.byType(textField));
   final target = field.evaluate().isEmpty ? control : field;
   await tester.ensureVisible(target);
-  await tester.pumpAndSettle();
+  await settle(tester);
   expect(
     target.hitTestable(),
     findsOneWidget,

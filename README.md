@@ -95,6 +95,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - **A screen with no controls**, such as a splash screen, has `focusStops: const []`: Tab must then reach nothing.
 - **Widget types** are given by the app (`textField`, `dialog`), so the package works with any design system and depends only on Flutter.
 - **`open` must be repeatable:** `testTextGrowth` and `testTruncatedText` call it twice in one test, and `testFocusedFieldContrast` and `testMaxWidth` open several screens in one. State kept outside the widget tree, such as a global store or a router, carries over unless `open` creates or resets it.
+- **Endless animations:** on a screen with one, such as a `CircularProgressIndicator`, `pumpAndSettle` times out. In `open`, call `await tester.pump(const Duration(seconds: 1))` after `pumpWidget` instead. The checks wait for the animations for 2 seconds at most.
 - **Text scale and window** come from the tester. A `MediaQuery` in the app or in `open` that fixes the text scale hides the large-text problems.
 - **Fonts:** load the app's own fonts in `setUpAll`. The default test font is wider than real ones.
 - **Themes:** contrast is read in the theme the screens open with. An app with several themes calls `testFocusedFieldContrast` once per theme, inside a `group`.

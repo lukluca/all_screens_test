@@ -1,5 +1,6 @@
 import 'package:all_screens_test/src/form_case.dart';
 import 'package:all_screens_test/src/scroll_through.dart';
+import 'package:all_screens_test/src/settle.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -101,11 +102,11 @@ Future<void> _expectFieldAbove(
 }) async {
   final widget = tester.widget(field);
   await tester.ensureVisible(field);
-  await tester.pumpAndSettle();
+  await settle(tester);
   await tester.tap(field);
-  await tester.pumpAndSettle();
+  await settle(tester);
   await tester.enterText(field, typedText);
-  await tester.pumpAndSettle();
+  await settle(tester);
 
   expect(tester.takeException(), isNull);
   _expectInside(tester.getRect(field), visible, what, widget);
@@ -125,7 +126,7 @@ Future<void> Function() _scrollPositions(WidgetTester tester) {
         area.position.jumpTo(offset);
       }
     }
-    await tester.pumpAndSettle();
+    await settle(tester);
   };
 }
 
@@ -144,7 +145,7 @@ Future<void> expectScrollsInto(
   expect(control, findsOneWidget);
   final widget = tester.widget(control);
   await tester.ensureVisible(control);
-  await tester.pumpAndSettle();
+  await settle(tester);
 
   expect(tester.takeException(), isNull);
   _expectInside(tester.getRect(control), visible, 'the submit button', widget);

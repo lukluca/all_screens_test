@@ -1,5 +1,6 @@
 import 'package:all_screens_test/src/keyboard_navigation.dart';
 import 'package:all_screens_test/src/pixels.dart';
+import 'package:all_screens_test/src/settle.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,7 +26,7 @@ Future<void> expectFocusVisible(
       fail('Tab $i reached no control: $focus');
     }
     await _scrollIntoView(focus.context!);
-    await _settle(tester);
+    await settle(tester);
 
     final area = focus.rect.inflate(margin);
     Future<ByteData?> draw() =>
@@ -37,13 +38,13 @@ Future<void> expectFocusVisible(
     final focusedLater = await draw();
 
     focus.unfocus();
-    await _settle(tester);
+    await settle(tester);
     if (focus.hasPrimaryFocus) {
       fail('Tab $i: $focus does not let focus go, so it cannot be compared');
     }
     final unfocused = await draw();
     focus.requestFocus();
-    await _settle(tester);
+    await settle(tester);
 
     expect(
       _isSame(focused, unfocused) && _isSame(focusedLater, unfocused),
@@ -54,16 +55,6 @@ Future<void> expectFocusVisible(
 }
 
 const _cursorHalfPeriod = Duration(milliseconds: 500);
-
-/// Waits for the animations to end, for 2 seconds at most. Not pumpAndSettle,
-/// which fails on a screen with a progress indicator.
-Future<void> _settle(WidgetTester tester) async {
-  var frames = 0;
-  do {
-    await tester.pump(const Duration(milliseconds: 100));
-    frames++;
-  } while (tester.binding.hasScheduledFrame && frames < 20);
-}
 
 /// A lazy list can give focus to an item outside its viewport. A control
 /// already in view stays where it is.

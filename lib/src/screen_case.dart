@@ -17,6 +17,12 @@ class ScreenCase {
 
   /// Pumps this screen onto the tester's surface, settled and ready to use.
   ///
+  /// `pumpAndSettle` times out on a screen with an animation that never ends,
+  /// such as a `CircularProgressIndicator`. There, call `pump` with a duration
+  /// long enough for the other animations to end, such as the opening of a
+  /// route. The checks wait for the animations for 2 seconds at most, so such
+  /// a screen does not stop them.
+  ///
   /// It must follow the tester's window size, view insets and
   /// `platformDispatcher.textScaleFactor`, which the checks set before it runs.
   ///
