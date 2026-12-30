@@ -21,7 +21,7 @@ void main() {
     testScreenReaderNames(screens);
     testFocusInView(screens);
     testFocusedFieldContrast(screens, textFields: {TextField});
-    testKeyboardNavigation(screens, dialog: AlertDialog);
+    testKeyboardNavigation(screens);
     testSoftKeyboard(
       [
         FormCase(
@@ -408,6 +408,43 @@ void main() {
         'outside the dialog',
       );
     });
+
+    testWidgets('focus that leaves a bottom sheet', (tester) async {
+      await pumpPage(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            // Not a modal sheet: the page behind it can still take focus.
+            onPressed: () => showBottomSheet(
+              context: context,
+              builder: (_) => button('Share'),
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOne);
+      await expectFails(
+        () => expectFocusStaysIn(tester, BottomSheet),
+        'outside the dialog',
+      );
+    });
+  });
+
+  group('modals of two kinds in one list', () {
+    testKeyboardNavigation([dialogScreen, sheetScreen]);
+
+    testWidgets('are not checked against the type of each other', (
+      tester,
+    ) async {
+      await sheetScreen.open(tester);
+      await expectFails(
+        () => expectFocusStaysIn(tester, dialogScreen.modal!),
+        'outside the dialog',
+      );
+    });
   });
 
   group('a screen with no focus stops', () {
@@ -417,7 +454,7 @@ void main() {
         (tester) => pumpPage(tester, const Text('Splash')),
         focusStops: const [],
       ),
-      ScreenCase('loading dialog', isModal: true, (tester) async {
+      ScreenCase('loading dialog', modal: AlertDialog, (tester) async {
         await dialogScreen.open(tester);
         await tester.tap(find.text('No'));
         await tester.pumpAndSettle();
@@ -427,7 +464,7 @@ void main() {
         );
         await tester.pumpAndSettle();
       }, focusStops: const []),
-    ], dialog: AlertDialog);
+    ]);
 
     testWidgets('fails when Tab reaches a control', (tester) async {
       await pumpPage(tester, button('One'));
@@ -478,7 +515,7 @@ void main() {
             () => find.text(label),
         ],
       ),
-    ], dialog: AlertDialog);
+    ]);
 
     testWidgets('fails on an item that is not declared', (tester) async {
       final stops = texts(items(long)..removeAt(unbuilt));

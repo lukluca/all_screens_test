@@ -9,8 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Registers the keyboard tests of every screen, at each window size: Tab and
 /// Shift+Tab walk the focus stops in order with no trap, each stop shows its
-/// focus, and focus stays inside a modal (WCAG 2.1.1 Keyboard, 2.1.2 No
-/// Keyboard Trap, 2.4.3 Focus Order, 2.4.7 Focus Visible).
+/// focus, and focus stays inside the [ScreenCase.modal] of a case (WCAG 2.1.1
+/// Keyboard, 2.1.2 No Keyboard Trap, 2.4.3 Focus Order, 2.4.7 Focus Visible).
 ///
 /// Without [showsFocus], a control shows its focus when its pixels change with
 /// it: see [expectFocusVisible]. An app that wants more than any change, such
@@ -20,11 +20,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// must read what is drawn on focus, such as the colour of a border. Checking
 /// only that a focus ring widget exists is not enough: the widget is usually in
 /// the tree without focus too, so the test passes even if it draws nothing.
-///
-/// [dialog] is the widget that contains a modal case, such as `AlertDialog`.
 void testKeyboardNavigation(
   List<ScreenCase> screens, {
-  required Type dialog,
   bool Function(BuildContext context)? showsFocus,
   List<TestViewport> viewports = const [phonePortrait, desktopWindow],
 }) {
@@ -60,11 +57,11 @@ void testKeyboardNavigation(
                 ));
         });
 
-        if (screen.isModal) {
-          testWidgets('focus never leaves the dialog for the screen behind '
+        if (screen.modal case final modal?) {
+          testWidgets('focus never leaves the modal for the screen behind '
               'it', (tester) async {
             await open(tester);
-            await expectFocusStaysIn(tester, dialog);
+            await expectFocusStaysIn(tester, modal);
           });
         }
       });

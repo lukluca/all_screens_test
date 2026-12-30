@@ -4,7 +4,7 @@ Runs the same accessibility checks on every screen of a Flutter app, in plain wi
 
 | Function | Checks, per screen and window | WCAG 2.2 |
 | --- | --- | --- |
-| `testKeyboardNavigation` | Tab and Shift+Tab walk the declared controls in order with no trap, each one shows its focus, focus stays inside a dialog | 2.1.1, 2.1.2, 2.4.3, 2.4.7 |
+| `testKeyboardNavigation` | Tab and Shift+Tab walk the declared controls in order with no trap, each one shows its focus, focus stays inside a modal | 2.1.1, 2.1.2, 2.4.3, 2.4.7 |
 | `testLargeText` | at 1.5x and 2x text nothing overflows and every control receives a tap | 1.4.4, 1.4.10 |
 | `testTruncatedText` | no text is cut at 2x that was whole at 1x | 1.4.4 |
 | `testTextGrowth` | every text grows to 2x with the size the user chose, and none disappears | 1.4.4 |
@@ -55,11 +55,7 @@ void main() {
   testTapTargets(screens);
   testScreenReaderNames(screens);
   testFocusInView(screens);
-  testKeyboardNavigation(
-    screens,
-    dialog: AlertDialog,
-    showsFocus: showsRing,
-  );
+  testKeyboardNavigation(screens, showsFocus: showsRing);
 }
 ```
 
@@ -93,7 +89,8 @@ bool showsRing(BuildContext context) {
 Do not only check that the ring exists, as in `context.findAncestorWidgetOfExactType<FocusRing>() != null`: it is in the tree with or without focus, so the test would pass even if it were never drawn.
 
 - **A screen with no controls**, such as a splash screen, has `focusStops: const []`: Tab must then reach nothing.
-- **Widget types** are given by the app (`textFields`, `dialog`), so the package works with any design system and depends only on Flutter.
+- **A modal**, such as a dialog or a bottom sheet, names the widget that contains it: `ScreenCase(..., modal: AlertDialog)`, or `modal: BottomSheet` for one opened by `showModalBottomSheet`. Focus must then stay inside it. Different kinds of modal go in the same list.
+- **Widget types** are given by the app (`textFields`, `modal`), so the package works with any design system and depends only on Flutter.
 - **Several types of text field** are listed together: `textFields: {TextField, CupertinoTextField}`. `testFocusedFieldContrast` and `testSoftKeyboard` fail on a field of a type that is not listed, instead of skipping it. A `SelectableText` counts as a field for the contrast, and the keyboard check leaves read-only fields of other types out.
 - **`open` must be repeatable:** `testTextGrowth` and `testTruncatedText` call it two or more times in one test, and `testFocusedFieldContrast` and `testMaxWidth` open several screens in one. State kept outside the widget tree, such as a global store or a router, carries over unless `open` creates or resets it.
 - **Endless animations:** on a screen with one, such as a `CircularProgressIndicator`, `pumpAndSettle` times out. In `open`, call `await tester.pump(const Duration(seconds: 1))` after `pumpWidget` instead. The checks wait for the animations for 2 seconds at most.

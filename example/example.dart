@@ -28,7 +28,7 @@ final screens = [
       await tester.tap(find.text('Help'));
       await tester.pumpAndSettle();
     },
-    isModal: true,
+    modal: AlertDialog,
     focusStops: [() => find.text('Contact us'), () => find.text('Close')],
   ),
 ];
@@ -48,7 +48,7 @@ void main() {
   testTapTargets(screens);
   testScreenReaderNames(screens);
   testFocusInView(screens);
-  testKeyboardNavigation(screens, dialog: AlertDialog, showsFocus: showsRing);
+  testKeyboardNavigation(screens, showsFocus: showsRing);
   testSoftKeyboard(
     [
       FormCase(
