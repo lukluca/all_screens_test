@@ -20,6 +20,10 @@
   the same on a screen that is already open.
 - The `showsFocus` example reads the border of the focus ring. It only checked
   that the ring exists, and passed even if the ring was never drawn.
+- `testSoftKeyboard` reaches the fields and the submit button below the fold of
+  a `ListView`.
+- The docs of `FormCase` ask for a finder of the whole submit button: with one
+  of its label, a button half under the keyboard passes.
 
 ## 0.1.0
 

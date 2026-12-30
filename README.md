@@ -99,6 +99,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - **Fonts:** load the app's own fonts in `setUpAll`. The default test font is wider than real ones.
 - **Themes:** contrast is read in the theme the screens open with. An app with several themes calls `testFocusedFieldContrast` once per theme, inside a `group`.
 - **Nothing to check:** `testFocusedFieldContrast` and `testMaxWidth` pass on a screen with no match, but one more test fails when the type or finder matches on no screen at all.
+- **Submit button:** the `submit` of a `FormCase` finds the whole button, such as `find.widgetWithText(FilledButton, 'Sign in')`. With `find.text('Sign in')` only the label is measured, and a button half under the keyboard passes.
 - **Titles:** `testTitlePosition` needs a finder in `titles` for every screen. List the screens that have no title in `withoutTitle`.
 - **One screen only:** every check is also an `expect...` function, such as `expectTabOrder`, for a screen that is already open.
 
@@ -114,7 +115,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - Without `showsFocus`, a change that is hard to see counts as a visible focus, and so does an animation within 24 pixels of the control.
 - The value of a field is checked only if the screen opens with it filled.
 - `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do.
-- `testTapTargets` and `testScreenReaderNames` scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
+- `testTapTargets`, `testScreenReaderNames` and `testSoftKeyboard` scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
   - what an area shows only by code, with `NeverScrollableScrollPhysics`;
   - what is more than 50 windows away from where a list opens, since a list can be endless;
   - for the size of a tap target, a control that is never whole in its area, such as one longer than the area.
