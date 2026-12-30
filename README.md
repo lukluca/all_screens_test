@@ -12,7 +12,7 @@ Runs the same accessibility checks on every screen of a Flutter app, in plain wi
 | `testTapTargets` | every control is large enough to tap, 48x48 by default | 2.5.8 |
 | `testScreenReaderNames` | every control and text field has a name for a screen reader | 4.1.2 |
 | `testFocusInView` | the focused control is not hidden by a fixed bar, the on-screen keyboard or the edge of the window | 2.4.11 |
-| `testLayout` | the same, from a small landscape phone to a large desktop window | 1.3.4, 1.4.10 |
+| `testLayout` | the same at 1x text, from a phone 320 wide to a large desktop window | 1.3.4, 1.4.10 |
 | `testSoftKeyboard` | the field being typed into and the submit button stay above the on-screen keyboard | |
 | `testMaxWidth` | no widget of a kind is wider than a limit | |
 | `testTitlePosition` | the title starts at the same height on every screen | |

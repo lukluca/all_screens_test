@@ -1,3 +1,4 @@
+import 'package:all_screens_test/src/each_screen.dart';
 import 'package:all_screens_test/src/layout.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/viewports.dart';
@@ -15,18 +16,15 @@ void testLargeText(
   List<TestViewport> viewports = largeTextViewports,
 }) {
   for (final scale in scales) {
-    for (final viewport in viewports) {
-      group('${scale}x text, ${viewport.name}', () {
-        for (final screen in screens) {
-          testWidgets('${screen.name} lays out without overflow and every '
-              'control is reachable', (tester) async {
-            setViewport(tester, viewport);
-            setTextScale(tester, scale);
-            await screen.open(tester);
-            await expectLaidOut(tester, screen, textField: textField);
-          });
-        }
-      });
-    }
+    group('${scale}x text,', () {
+      testEachScreen(
+        screens,
+        'lays out without overflow and every control is reachable',
+        viewports: viewports,
+        textScale: scale,
+        check: (tester, screen) =>
+            expectLaidOut(tester, screen, textField: textField),
+      );
+    });
   }
 }
