@@ -58,11 +58,39 @@ void main() {
   testKeyboardNavigation(
     screens,
     dialog: AlertDialog,
-    showsFocus: (context) =>
-        context.findAncestorWidgetOfExactType<MyFocusRing>() != null,
+    showsFocus: showsRing,
   );
 }
 ```
+
+Without `showsFocus`, the check compares the pixels of each control with and without focus, and fails when nothing changes. Any change is enough, such as the shade Material draws on a focused button.
+
+Give `showsFocus` to ask for more, such as the app's own focus ring on every control. It must read what the app draws on focus. Here `FocusRing` is a widget of the app that draws a border around a control, transparent without focus:
+
+```dart
+/// Whether the ring around the control at [context] is the only one drawn.
+///
+/// It reads the border, since the [FocusRing] itself is always in the tree. A
+/// ring that is never drawn fails, and so does one drawn without focus.
+bool showsRing(BuildContext context) {
+  final boxes = find.descendant(
+    of: find.byType(FocusRing),
+    matching: find.byType(DecoratedBox),
+  );
+  final drawn = [
+    for (final box in boxes.evaluate())
+      if (box.widget case DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(border: Border(:final top)),
+      ) when top.width > 0 && top.color.a > 0)
+        box.findAncestorWidgetOfExactType<FocusRing>(),
+  ];
+  return drawn.length == 1 &&
+      drawn.single == context.findAncestorWidgetOfExactType<FocusRing>();
+}
+```
+
+Do not only check that the ring exists, as in `context.findAncestorWidgetOfExactType<FocusRing>() != null`: it is in the tree with or without focus, so the test would pass even if it were never drawn.
 
 - **A screen with no controls**, such as a splash screen, has `focusStops: const []`: Tab must then reach nothing.
 - **Widget types** are given by the app (`textField`, `dialog`), so the package works with any design system and depends only on Flutter.
@@ -84,6 +112,7 @@ void main() {
 - A scrolling list below or above a fixed control can fail the Tab order for a real reason: Flutter mixes the items scrolled out of view with that control. A `FocusTraversalGroup` around the list fixes the app.
 - The on-screen keyboard is only the space it takes, not a real keyboard.
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
+- Without `showsFocus`, a change that is hard to see counts as a visible focus, and so does an animation within 24 pixels of the control.
 - The value of a field is checked only if the screen opens with it filled.
 - `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do.
 - `testTapTargets`, `testScreenReaderNames`, `testFocusedFieldContrast`, `testTextGrowth`, `testTruncatedText`, `testMaxWidth`, `testSoftKeyboard`, and `testLayout` and `testLargeText` for overflows, scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:

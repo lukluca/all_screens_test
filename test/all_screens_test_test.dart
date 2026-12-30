@@ -21,11 +21,7 @@ void main() {
     testScreenReaderNames(screens);
     testFocusInView(screens);
     testFocusedFieldContrast(screens, textField: TextField);
-    testKeyboardNavigation(
-      screens,
-      dialog: AlertDialog,
-      showsFocus: (_) => true,
-    );
+    testKeyboardNavigation(screens, dialog: AlertDialog);
     testSoftKeyboard([
       FormCase(
         formScreen,
@@ -404,27 +400,23 @@ void main() {
   });
 
   group('a screen with no focus stops', () {
-    testKeyboardNavigation(
-      [
-        ScreenCase(
-          'splash',
-          (tester) => pumpPage(tester, const Text('Splash')),
-          focusStops: const [],
-        ),
-        ScreenCase('loading dialog', isModal: true, (tester) async {
-          await dialogScreen.open(tester);
-          await tester.tap(find.text('No'));
-          await tester.pumpAndSettle();
-          showDialog<void>(
-            context: tester.element(find.text('Open')),
-            builder: (_) => const AlertDialog(title: Text('Loading')),
-          );
-          await tester.pumpAndSettle();
-        }, focusStops: const []),
-      ],
-      dialog: AlertDialog,
-      showsFocus: (_) => true,
-    );
+    testKeyboardNavigation([
+      ScreenCase(
+        'splash',
+        (tester) => pumpPage(tester, const Text('Splash')),
+        focusStops: const [],
+      ),
+      ScreenCase('loading dialog', isModal: true, (tester) async {
+        await dialogScreen.open(tester);
+        await tester.tap(find.text('No'));
+        await tester.pumpAndSettle();
+        showDialog<void>(
+          context: tester.element(find.text('Open')),
+          builder: (_) => const AlertDialog(title: Text('Loading')),
+        );
+        await tester.pumpAndSettle();
+      }, focusStops: const []),
+    ], dialog: AlertDialog);
 
     testWidgets('fails when Tab reaches a control', (tester) async {
       await pumpPage(tester, button('One'));
@@ -449,39 +441,33 @@ void main() {
       itemBuilder: (_, i) => button('Item $i'),
     );
 
-    testKeyboardNavigation(
-      [
-        for (final count in [20, long])
-          ScreenCase(
-            '$count items',
-            (tester) => pumpPage(tester, list(count)),
-            focusStops: [
-              for (final item in items(count)) () => find.text(item),
+    testKeyboardNavigation([
+      for (final count in [20, long])
+        ScreenCase(
+          '$count items',
+          (tester) => pumpPage(tester, list(count)),
+          focusStops: [for (final item in items(count)) () => find.text(item)],
+        ),
+      ScreenCase(
+        '$long items between two buttons',
+        (tester) => pumpPage(
+          tester,
+          Column(
+            children: [
+              button('Top'),
+              // Without a group, Flutter mixes the items scrolled out of view
+              // with the button above them.
+              Expanded(child: FocusTraversalGroup(child: list(long))),
+              button('Bottom'),
             ],
           ),
-        ScreenCase(
-          '$long items between two buttons',
-          (tester) => pumpPage(
-            tester,
-            Column(
-              children: [
-                button('Top'),
-                // Without a group, Flutter mixes the items scrolled out of view
-                // with the button above them.
-                Expanded(child: FocusTraversalGroup(child: list(long))),
-                button('Bottom'),
-              ],
-            ),
-          ),
-          focusStops: [
-            for (final label in ['Top', ...items(long), 'Bottom'])
-              () => find.text(label),
-          ],
         ),
-      ],
-      dialog: AlertDialog,
-      showsFocus: (_) => true,
-    );
+        focusStops: [
+          for (final label in ['Top', ...items(long), 'Bottom'])
+            () => find.text(label),
+        ],
+      ),
+    ], dialog: AlertDialog);
 
     testWidgets('fails on an item that is not declared', (tester) async {
       final stops = texts(items(long)..removeAt(unbuilt));

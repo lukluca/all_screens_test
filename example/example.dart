@@ -48,12 +48,7 @@ void main() {
   testTapTargets(screens);
   testScreenReaderNames(screens);
   testFocusInView(screens);
-  testKeyboardNavigation(
-    screens,
-    dialog: AlertDialog,
-    showsFocus: (context) =>
-        context.findAncestorWidgetOfExactType<FocusRing>() != null,
-  );
+  testKeyboardNavigation(screens, dialog: AlertDialog, showsFocus: showsRing);
   testSoftKeyboard([
     FormCase(
       screens.named('sign in'),
@@ -61,6 +56,27 @@ void main() {
       submit: () => find.widgetWithText(FilledButton, 'Sign in'),
     ),
   ], textField: TextField);
+}
+
+/// Whether the ring around the control at [context] is the only one drawn.
+///
+/// It reads the border, since the [FocusRing] itself is always in the tree. A
+/// ring that is never drawn fails, and so does one drawn without focus.
+bool showsRing(BuildContext context) {
+  final boxes = find.descendant(
+    of: find.byType(FocusRing),
+    matching: find.byType(DecoratedBox),
+  );
+  final drawn = [
+    for (final box in boxes.evaluate())
+      if (box.widget case DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(border: Border(:final top)),
+      ) when top.width > 0 && top.color.a > 0)
+        box.findAncestorWidgetOfExactType<FocusRing>(),
+  ];
+  return drawn.length == 1 &&
+      drawn.single == context.findAncestorWidgetOfExactType<FocusRing>();
 }
 
 /// The screen under test.

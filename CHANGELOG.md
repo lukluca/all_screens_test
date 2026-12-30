@@ -24,6 +24,11 @@
   reaches a control on it.
 - Keyboard navigation supports lazy lists, such as a `ListView`.
 - Keyboard navigation reports an undeclared control around a declared stop.
+- `showsFocus` is optional in `testKeyboardNavigation`: without it, the pixels of
+  each control are compared with and without focus. `expectFocusVisible` does
+  the same on a screen that is already open.
+- The `showsFocus` example reads the border of the focus ring. It only checked
+  that the ring exists, and passed even if the ring was never drawn.
 - The text growth check measures text at the size drawn on screen: a text
   shrunk back by a parent, such as a `FittedBox`, no longer passes.
 - `testLayout` and `testLargeText` cover a window 320 px wide, as WCAG 1.4.10
