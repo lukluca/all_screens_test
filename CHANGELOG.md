@@ -5,6 +5,9 @@
   do the same for an app's own checks.
 - **Breaking:** `testTitlePosition` throws an `ArgumentError` for a screen that
   is not in `titles`. Name it in the new `withoutTitle` to leave it out.
+- `testTapTargets` and `testScreenReaderNames` scroll through the page, and no
+  longer miss what is below the fold.
+- `expectTapTargets` checks a screen that is already open.
 - Keyboard navigation accepts a screen with no focus stops, and fails when Tab
   reaches a control on it.
 - Keyboard navigation supports lazy lists, such as a `ListView`.
