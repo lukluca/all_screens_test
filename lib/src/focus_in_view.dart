@@ -1,6 +1,7 @@
 import 'package:all_screens_test/src/each_screen.dart';
 import 'package:all_screens_test/src/keyboard_navigation.dart';
 import 'package:all_screens_test/src/screen_case.dart';
+import 'package:all_screens_test/src/settle.dart';
 import 'package:all_screens_test/src/soft_keyboard.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/widgets.dart';
@@ -46,7 +47,7 @@ Future<void> expectFocusInView(
       tester,
       opensKeyboard ? keyboardHeight : 0,
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(
       _isInView(tester, focus, visible),
       isTrue,
