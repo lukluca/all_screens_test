@@ -40,22 +40,25 @@ Future<void> openSignIn(WidgetTester tester) async {
 }
 
 void main() {
-  testLayout(screens, textField: TextField);
-  testLargeText(screens, textField: TextField);
+  testLayout(screens, textFields: {TextField});
+  testLargeText(screens, textFields: {TextField});
   testTruncatedText(screens);
   testTextGrowth(screens);
-  testFocusedFieldContrast(screens, textField: TextField);
+  testFocusedFieldContrast(screens, textFields: {TextField});
   testTapTargets(screens);
   testScreenReaderNames(screens);
   testFocusInView(screens);
   testKeyboardNavigation(screens, showsFocus: showsRing);
-  testSoftKeyboard([
-    FormCase(
-      screens.named('sign in'),
-      // The whole button: its label alone may fit above the keyboard.
-      submit: () => find.widgetWithText(FilledButton, 'Sign in'),
-    ),
-  ], textField: TextField);
+  testSoftKeyboard(
+    [
+      FormCase(
+        screens.named('sign in'),
+        // The whole button: its label alone may fit above the keyboard.
+        submit: () => find.widgetWithText(FilledButton, 'Sign in'),
+      ),
+    ],
+    textFields: {TextField},
+  );
 }
 
 /// Whether the ring around the control at [context] is the only one drawn.

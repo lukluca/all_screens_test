@@ -13,21 +13,24 @@ void main() {
   final screens = [formScreen, dialogScreen];
 
   group('screens that pass', () {
-    testLayout(screens, textField: TextField);
-    testLargeText(screens, textField: TextField);
+    testLayout(screens, textFields: {TextField});
+    testLargeText(screens, textFields: {TextField});
     testTruncatedText(screens);
     testTextGrowth(screens);
     testTapTargets(screens);
     testScreenReaderNames(screens);
     testFocusInView(screens);
-    testFocusedFieldContrast(screens, textField: TextField);
+    testFocusedFieldContrast(screens, textFields: {TextField});
     testKeyboardNavigation(screens);
-    testSoftKeyboard([
-      FormCase(
-        formScreen,
-        submit: () => find.widgetWithText(TextButton, 'Submit'),
-      ),
-    ], textField: TextField);
+    testSoftKeyboard(
+      [
+        FormCase(
+          formScreen,
+          submit: () => find.widgetWithText(TextButton, 'Submit'),
+        ),
+      ],
+      textFields: {TextField},
+    );
     testMaxWidth(
       screens,
       description: 'button',
@@ -194,7 +197,7 @@ void main() {
       );
       await screen.open(tester);
       await expectFails(
-        () => expectLaidOut(tester, screen, textField: TextField),
+        () => expectLaidOut(tester, screen, textFields: {TextField}),
         'overflowed',
       );
     });
@@ -202,7 +205,11 @@ void main() {
     testWidgets('a missing control', (tester) async {
       await pumpPage(tester, button('One'));
       await expectFails(
-        () => expectReceivesTap(tester, find.text('Two'), textField: TextField),
+        () => expectReceivesTap(
+          tester,
+          find.text('Two'),
+          textFields: {TextField},
+        ),
         'missing or doubled',
       );
     });
@@ -218,7 +225,11 @@ void main() {
         ),
       );
       await expectFails(
-        () => expectReceivesTap(tester, find.text('One'), textField: TextField),
+        () => expectReceivesTap(
+          tester,
+          find.text('One'),
+          textFields: {TextField},
+        ),
         'does not receive a tap',
       );
     });

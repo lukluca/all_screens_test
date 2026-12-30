@@ -8,10 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// every focus stop receives a tap (WCAG 1.4.4 Resize Text, 1.4.10 Reflow).
 ///
 /// Text that is cut is reported by `testTruncatedText`.
-/// [textField] is the app's text field widget, such as `TextField`.
+/// [textFields] are the types of the app's text fields, such as `{TextField}`.
 void testLargeText(
   List<ScreenCase> screens, {
-  required Type textField,
+  required Set<Type> textFields,
   List<double> scales = const [1.5, 2.0],
   List<TestViewport> viewports = largeTextViewports,
 }) {
@@ -23,7 +23,7 @@ void testLargeText(
         viewports: viewports,
         textScale: scale,
         check: (tester, screen) =>
-            expectLaidOut(tester, screen, textField: textField),
+            expectLaidOut(tester, screen, textFields: textFields),
       );
     });
   }

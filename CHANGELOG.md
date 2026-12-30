@@ -31,6 +31,9 @@ Also:
 
 - What is below the fold is checked too, in lazy lists such as a `ListView`
   included. The README lists the limits.
+- `textFields` takes every type of text field the app has, such as
+  `{TextField, CupertinoTextField}`. `testFocusedFieldContrast` and
+  `testSoftKeyboard` fail on a field of a type that is not listed.
 - `testFocusedFieldContrast` and `testMaxWidth` fail when they match on no
   screen at all. `testFoundSomewhere` does the same for an app's own checks.
 - Each check is also an `expect...` function, for a screen that is already open.

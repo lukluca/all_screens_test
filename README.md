@@ -47,11 +47,11 @@ Then run the checks on the list ([`example/example.dart`](example/example.dart) 
 
 ```dart
 void main() {
-  testLayout(screens, textField: TextField);
-  testLargeText(screens, textField: TextField);
+  testLayout(screens, textFields: {TextField});
+  testLargeText(screens, textFields: {TextField});
   testTruncatedText(screens);
   testTextGrowth(screens);
-  testFocusedFieldContrast(screens, textField: TextField);
+  testFocusedFieldContrast(screens, textFields: {TextField});
   testTapTargets(screens);
   testScreenReaderNames(screens);
   testFocusInView(screens);
@@ -90,7 +90,8 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 
 - **A screen with no controls**, such as a splash screen, has `focusStops: const []`: Tab must then reach nothing.
 - **A modal**, such as a dialog or a bottom sheet, names the widget that contains it: `ScreenCase(..., modal: AlertDialog)`, or `modal: BottomSheet` for one opened by `showModalBottomSheet`. Focus must then stay inside it. Different kinds of modal go in the same list.
-- **Widget types** are given by the app (`textField`, `modal`), so the package works with any design system and depends only on Flutter.
+- **Widget types** are given by the app (`textFields`, `modal`), so the package works with any design system and depends only on Flutter.
+- **Several types of text field** are listed together: `textFields: {TextField, CupertinoTextField}`. `testFocusedFieldContrast` and `testSoftKeyboard` fail on a field of a type that is not listed, instead of skipping it. A `SelectableText` counts as a field for the contrast, and the keyboard check leaves read-only fields of other types out.
 - **`open` must be repeatable:** `testTextGrowth` and `testTruncatedText` call it two or more times in one test, and `testFocusedFieldContrast` and `testMaxWidth` open several screens in one. State kept outside the widget tree, such as a global store or a router, carries over unless `open` creates or resets it.
 - **Endless animations:** on a screen with one, such as a `CircularProgressIndicator`, `pumpAndSettle` times out. In `open`, call `await tester.pump(const Duration(seconds: 1))` after `pumpWidget` instead. The checks wait for the animations for 2 seconds at most.
 - **Text scale and window** come from the tester. A `MediaQuery` in the app or in `open` that fixes the text scale hides the large-text problems.
@@ -116,6 +117,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - Without `showsFocus`, a change that is hard to see counts as a visible focus.
 - Without `showsFocus`, what an animation changes within 24 pixels of the control is left out, if it repeats within about 3 seconds. One that takes longer, or that a timer drives with no frame scheduled in between, can still count as a visible focus. A focus drawn only where the animation is fails, and needs `showsFocus`.
 - The value of a field is checked only if the screen opens with it filled.
+- `testLayout` and `testLargeText` do not report a text field of a type that is not in `textFields`: they use the types only to go from a label to its whole field.
 - `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do.
 - `testTapTargets`, `testScreenReaderNames`, `testFocusedFieldContrast`, `testTextGrowth`, `testTruncatedText`, `testMaxWidth`, `testSoftKeyboard`, `testLayout` and `testLargeText` scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
   - what an area shows only by code, with `NeverScrollableScrollPhysics`;

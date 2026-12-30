@@ -44,7 +44,7 @@ void main() {
 
     testWidgets('the layout check passes', (tester) async {
       await open(tester);
-      await expectLaidOut(tester, _loadingScreen, textField: TextField);
+      await expectLaidOut(tester, _loadingScreen, textFields: {TextField});
     });
 
     testWidgets('the focus in view check passes', (tester) async {

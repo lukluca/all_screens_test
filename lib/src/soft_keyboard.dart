@@ -1,6 +1,7 @@
 import 'package:all_screens_test/src/form_case.dart';
 import 'package:all_screens_test/src/scroll_through.dart';
 import 'package:all_screens_test/src/settle.dart';
+import 'package:all_screens_test/src/text_fields.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,11 +11,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// submit control stay above it.
 ///
 /// The keyboard is a bottom view inset: only the space it takes is simulated.
-/// [textField] is the app's text field widget, such as `TextField`, and
-/// [typedText] what is typed into each one.
+/// [textFields] are the types of the app's text fields, such as `{TextField}`,
+/// and [typedText] what is typed into each one. A field of another type fails,
+/// unless it is read-only.
 void testSoftKeyboard(
   List<FormCase> forms, {
-  required Type textField,
+  required Set<Type> textFields,
   String typedText = 'typed text',
   double keyboardHeight = 200,
   List<TestViewport> viewports = softKeyboardViewports,
@@ -33,9 +35,10 @@ void testSoftKeyboard(
           tester,
         ) async {
           final visible = await open(tester);
+          await expectNoOtherTextFields(tester, textFields, readOnly: false);
           await expectFieldsAbove(
             tester,
-            find.byType(textField),
+            findTextFields(textFields),
             visible,
             typedText: typedText,
           );

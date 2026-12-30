@@ -3,6 +3,7 @@ import 'package:all_screens_test/src/found_somewhere.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/scroll_through.dart';
 import 'package:all_screens_test/src/settle.dart';
+import 'package:all_screens_test/src/text_fields.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,17 +11,17 @@ import 'package:flutter_test/flutter_test.dart';
 /// Registers a test per screen and window: nothing overflows, and every focus
 /// stop receives a tap (WCAG 1.3.4 Orientation, 1.4.10 Reflow).
 ///
-/// [textField] is the app's text field widget, such as `TextField`.
+/// [textFields] are the types of the app's text fields, such as `{TextField}`.
 void testLayout(
   List<ScreenCase> screens, {
-  required Type textField,
+  required Set<Type> textFields,
   List<TestViewport> viewports = allViewports,
 }) => testEachScreen(
   screens,
   'lays out without overflow and every control is reachable',
   viewports: viewports,
   check: (tester, screen) =>
-      expectLaidOut(tester, screen, textField: textField),
+      expectLaidOut(tester, screen, textFields: textFields),
 );
 
 /// Registers a test per screen and window: no widget found by [finder] is
@@ -53,14 +54,14 @@ void testMaxWidth(
 Future<void> expectLaidOut(
   WidgetTester tester,
   ScreenCase screen, {
-  required Type textField,
+  required Set<Type> textFields,
 }) async {
   await scrollThrough(
     tester,
     () async => expect(tester.takeException(), isNull),
   );
   for (final stop in screen.focusStops) {
-    await expectReceivesTap(tester, stop(), textField: textField);
+    await expectReceivesTap(tester, stop(), textFields: textFields);
   }
   expect(tester.takeException(), isNull);
 }
@@ -72,16 +73,19 @@ Future<void> expectLaidOut(
 /// scrolled through to find it. Two matches in a lazy list are reported only
 /// when they are built together.
 ///
-/// A [control] inside a [textField], such as its floating label, stands for
-/// the whole field.
+/// A [control] inside one of [textFields], such as its floating label, stands
+/// for the whole field.
 Future<void> expectReceivesTap(
   WidgetTester tester,
   Finder control, {
-  required Type textField,
+  required Set<Type> textFields,
 }) async {
   await scrollUntilFound(tester, control);
   expect(control, findsOneWidget, reason: 'a control is missing or doubled');
-  final field = find.ancestor(of: control, matching: find.byType(textField));
+  final field = find.ancestor(
+    of: control,
+    matching: findTextFields(textFields),
+  );
   final target = field.evaluate().isEmpty ? control : field;
   await tester.ensureVisible(target);
   await settle(tester);
