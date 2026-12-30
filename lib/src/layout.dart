@@ -1,3 +1,4 @@
+import 'package:all_screens_test/src/found_somewhere.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/widgets.dart';
@@ -28,7 +29,8 @@ void testLayout(
 }
 
 /// Registers a test per screen and window: no widget found by [finder] is
-/// wider than [maxWidth].
+/// wider than [maxWidth]. One more test fails when [finder] matches on no
+/// screen.
 void testMaxWidth(
   List<ScreenCase> screens, {
   required String description,
@@ -46,6 +48,12 @@ void testMaxWidth(
       });
     }
   }
+  testFoundSomewhere(
+    screens,
+    description: description,
+    finder: finder,
+    viewports: viewports,
+  );
 }
 
 /// Expects the open [screen] to have thrown no layout error, and each of its

@@ -39,8 +39,71 @@ void main() {
     testTitlePosition(
       screens,
       titles: {'form': () => find.text('Title')},
+      withoutTitle: {'dialog'},
       top: 56,
     );
+  });
+
+  group('a type or finder', () {
+    Future<void> check(WidgetTester tester, Finder Function() finder) =>
+        expectFoundSomewhere(
+          tester,
+          screens,
+          finder: finder,
+          viewports: const [phonePortrait, desktopWindow],
+        );
+
+    testWidgets('that matches on no screen is reported', (tester) async {
+      await expectFails(
+        () => check(tester, () => find.byType(SearchBar)),
+        'nothing was checked',
+      );
+    });
+
+    testWidgets('may match on one screen alone', (tester) async {
+      await check(tester, () => find.byType(TextField));
+      await check(tester, () => find.byType(AlertDialog));
+    });
+
+    testWidgets('may match in one window alone', (tester) async {
+      await check(
+        tester,
+        () => find.byElementPredicate(
+          (element) =>
+              element.widget is Scaffold &&
+              element.size!.width == desktopWindow.size.width,
+        ),
+      );
+    });
+  });
+
+  group('the title check refuses', () {
+    void Function() register({
+      Set<String> titled = const {'form'},
+      Set<String> withoutTitle = const {},
+    }) =>
+        () => testTitlePosition(
+          screens,
+          titles: {for (final name in titled) name: () => find.text('Title')},
+          withoutTitle: withoutTitle,
+          top: 56,
+        );
+
+    Matcher refuses(String name) => throwsA(
+      isA<ArgumentError>().having((e) => e.invalidValue, 'name', name),
+    );
+
+    test('a screen with no title that is not excluded', () {
+      expect(register(), refuses('dialog'));
+    });
+
+    test('a screen that is both titled and excluded', () {
+      expect(register(withoutTitle: {'form', 'dialog'}), refuses('form'));
+    });
+
+    test('an excluded name that is not a screen', () {
+      expect(register(withoutTitle: {'dialog', 'other'}), refuses('other'));
+    });
   });
 
   group('named', () {
