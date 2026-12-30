@@ -7,7 +7,7 @@ Runs the same accessibility checks on every screen of a Flutter app, in plain wi
 | `testKeyboardNavigation` | Tab and Shift+Tab walk the declared controls in order with no trap, each one shows its focus, focus stays inside a dialog | 2.1.1, 2.1.2, 2.4.3, 2.4.7 |
 | `testLargeText` | at 1.5x and 2x text nothing overflows and every control receives a tap | 1.4.4, 1.4.10 |
 | `testTruncatedText` | no text is cut at 2x that was whole at 1x | 1.4.4 |
-| `testTextGrowth` | every text grows to 2x with the size the user chose | 1.4.4 |
+| `testTextGrowth` | every text grows to 2x with the size the user chose, and none disappears | 1.4.4 |
 | `testFocusedFieldContrast` | the label and the value of a focused field, read-only ones included, have a contrast of 4.5:1 | 1.4.3 |
 | `testTapTargets` | every control is large enough to tap, 48x48 by default | 2.5.8 |
 | `testScreenReaderNames` | every control and text field has a name for a screen reader | 4.1.2 |
@@ -94,12 +94,13 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 
 - **A screen with no controls**, such as a splash screen, has `focusStops: const []`: Tab must then reach nothing.
 - **Widget types** are given by the app (`textField`, `dialog`), so the package works with any design system and depends only on Flutter.
-- **`open` must be repeatable:** `testTextGrowth` and `testTruncatedText` call it twice in one test, and `testFocusedFieldContrast` and `testMaxWidth` open several screens in one. State kept outside the widget tree, such as a global store or a router, carries over unless `open` creates or resets it.
+- **`open` must be repeatable:** `testTextGrowth` and `testTruncatedText` call it two or more times in one test, and `testFocusedFieldContrast` and `testMaxWidth` open several screens in one. State kept outside the widget tree, such as a global store or a router, carries over unless `open` creates or resets it.
 - **Endless animations:** on a screen with one, such as a `CircularProgressIndicator`, `pumpAndSettle` times out. In `open`, call `await tester.pump(const Duration(seconds: 1))` after `pumpWidget` instead. The checks wait for the animations for 2 seconds at most.
 - **Text scale and window** come from the tester. A `MediaQuery` in the app or in `open` that fixes the text scale hides the large-text problems.
 - **Fonts:** load the app's own fonts in `setUpAll`. The default test font is wider than real ones.
 - **Themes:** contrast is read in the theme the screens open with. An app with several themes calls `testFocusedFieldContrast` once per theme, inside a `group`.
 - **Nothing to check:** `testFocusedFieldContrast` and `testMaxWidth` pass on a screen with no match, but one more test fails when the type or finder matches on no screen at all.
+- **Texts that may disappear:** `testTextGrowth` fails on a text shown at 1x and nowhere on the page at 2x. List the ones that go for a good reason, such as a label with a shorter version, as whole texts: `testTextGrowth(screens, mayDisappear: {'Add to favourites'})`. A text that changes each time the screen opens, such as a time, is ignored without listing it.
 - **Submit button:** the `submit` of a `FormCase` finds the whole button, such as `find.widgetWithText(FilledButton, 'Sign in')`. With `find.text('Sign in')` only the label is measured, and a button half under the keyboard passes.
 - **Titles:** `testTitlePosition` needs a finder in `titles` for every screen. List the screens that have no title in `withoutTitle`.
 - **One screen only:** every check is also an `expect...` function, such as `expectTabOrder`, for a screen that is already open.
@@ -108,6 +109,8 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 
 - `testTruncatedText` accepts a text that is already cut at 1x, since it may be meant to be. `truncatedTexts` lists the cut texts of an open screen, without scrolling: of a lazy list, only those near the window.
 - Cut text is found when it exceeds its lines, with or without an ellipsis. Text covered or clipped by a parent widget is not.
+- `testTextGrowth` reports a text that is still reachable elsewhere at 2x, such as in a menu: list it in `mayDisappear`.
+- `testTextGrowth` does not look for missing texts on a page with a list too long to be read to its end at 2x, such as an endless one.
 - The Tab order is read as a circle from the first stop. With two stops, a swapped order looks the same.
 - A lazy list, such as a `ListView`, must open at its start, with every item declared. After the last item, Tab may start again from the first item still built instead of the first of the list.
 - A scrolling list below or above a fixed control can fail the Tab order for a real reason: Flutter mixes the items scrolled out of view with that control. A `FocusTraversalGroup` around the list fixes the app.

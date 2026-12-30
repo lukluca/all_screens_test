@@ -27,7 +27,7 @@ class ScreenCase {
   /// `platformDispatcher.textScaleFactor`, which the checks set before it runs.
   ///
   /// It must be repeatable: `testTextGrowth` and `testTruncatedText` call it
-  /// twice in one test and compare the two results, and
+  /// two or more times in one test and compare the results, and
   /// `testFocusedFieldContrast` and `testMaxWidth` open several screens in one
   /// test. The widget tree is emptied in between, but state kept outside it,
   /// such as a global store, a router or a controller created once, carries

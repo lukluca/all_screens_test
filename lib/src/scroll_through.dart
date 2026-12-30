@@ -9,12 +9,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// Areas are scrolled by half their length at a time, so what is shorter than
 /// that is whole in at least one position. An area the user cannot scroll
 /// stays as it is. Every area is put back where it was.
-Future<void> scrollThrough(
+///
+/// Returns whether every area was followed from its start to its end: not so
+/// for a list that is too long, or for an area removed on the way.
+Future<bool> scrollThrough(
   WidgetTester tester,
   Future<void> Function() check,
 ) async {
   await check();
-  await _scrollAreasOf(tester, null, check);
+  return (await _scrollAreasOf(tester, null, check)).whole;
 }
 
 /// Scrolls through the page as [scrollThrough] does until [finder] matches,
@@ -56,27 +59,31 @@ Future<void> keepingScroll(
 const _maxLengths = 50;
 
 /// Scrolls the outermost areas inside [parent], or on the whole screen, and
-/// returns whether there is any. Once [until] holds, it stops and leaves them
-/// where they are.
-Future<bool> _scrollAreasOf(
+/// returns whether there is any, and whether each was followed from its start
+/// to its end. Once [until] holds, it stops and leaves them where they are.
+Future<({bool any, bool whole})> _scrollAreasOf(
   WidgetTester tester,
   ScrollableState? parent,
   Future<void> Function() check, {
   bool Function() until = _never,
 }) async {
   final areas = _areasOf(tester, parent);
+  var whole = true;
   for (final area in areas) {
     if (until()) {
+      whole = false;
       break;
     }
-    if (area.mounted) {
-      await _scrollArea(tester, area, check, until);
+    if (!area.mounted || !await _scrollArea(tester, area, check, until)) {
+      whole = false;
     }
   }
-  return areas.isNotEmpty;
+  return (any: areas.isNotEmpty, whole: whole);
 }
 
-Future<void> _scrollArea(
+/// Scrolls [area], and returns whether it was followed from its start to its
+/// end, as were the areas inside it.
+Future<bool> _scrollArea(
   WidgetTester tester,
   ScrollableState area,
   Future<void> Function() check,
@@ -87,24 +94,30 @@ Future<void> _scrollArea(
   final step = _stepOf(area.position);
 
   var offset = max(area.position.minScrollExtent, opened - reach);
+  var whole = offset <= area.position.minScrollExtent;
   while (area.mounted) {
     await _scrollTo(tester, area, offset);
-    if (!await _scrollAreasOf(tester, area, check, until: until)) {
+    final inside = await _scrollAreasOf(tester, area, check, until: until);
+    whole = whole && inside.whole;
+    if (!inside.any) {
       await check();
     }
     if (!area.mounted || until()) {
-      return;
+      return false;
     }
     // Read again each time: a lazy list only estimates where it ends.
     final end = min(area.position.maxScrollExtent, opened + reach);
     if (offset >= end) {
+      whole = whole && end >= area.position.maxScrollExtent;
       break;
     }
     offset = min(offset + step, end);
   }
-  if (area.mounted) {
-    await _scrollTo(tester, area, opened);
+  if (!area.mounted) {
+    return false;
   }
+  await _scrollTo(tester, area, opened);
+  return whole;
 }
 
 /// A page view rests on whole pages only.
