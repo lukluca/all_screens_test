@@ -58,11 +58,37 @@ void main() {
   testKeyboardNavigation(
     screens,
     dialog: AlertDialog,
-    showsFocus: (context) =>
-        context.findAncestorWidgetOfExactType<MyFocusRing>() != null,
+    showsFocus: showsRing,
   );
 }
 ```
+
+`showsFocus` must read what the app draws on focus. Here `FocusRing` is a widget of the app that draws a border around a control, transparent without focus:
+
+```dart
+/// Whether the ring around the control at [context] is the only one drawn.
+///
+/// It reads the border, since the [FocusRing] itself is always in the tree. A
+/// ring that is never drawn fails, and so does one drawn without focus.
+bool showsRing(BuildContext context) {
+  final boxes = find.descendant(
+    of: find.byType(FocusRing),
+    matching: find.byType(DecoratedBox),
+  );
+  final drawn = [
+    for (final box in boxes.evaluate())
+      if (box.widget case DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(border: Border(:final top)),
+      ) when top.width > 0 && top.color.a > 0)
+        box.findAncestorWidgetOfExactType<FocusRing>(),
+  ];
+  return drawn.length == 1 &&
+      drawn.single == context.findAncestorWidgetOfExactType<FocusRing>();
+}
+```
+
+Do not only check that the ring exists, as in `context.findAncestorWidgetOfExactType<FocusRing>() != null`: it is in the tree with or without focus, so the test would pass even if it were never drawn.
 
 - **A screen with no controls**, such as a splash screen, has `focusStops: const []`: Tab must then reach nothing.
 - **Widget types** are given by the app (`textField`, `dialog`), so the package works with any design system and depends only on Flutter.

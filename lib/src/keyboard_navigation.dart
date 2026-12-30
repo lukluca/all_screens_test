@@ -11,7 +11,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// focus, and focus stays inside a modal (WCAG 2.1.1 Keyboard, 2.1.2 No
 /// Keyboard Trap, 2.4.3 Focus Order, 2.4.7 Focus Visible).
 ///
-/// [showsFocus] tells whether the control focused at a context shows it.
+/// [showsFocus] tells whether the control focused at a context shows it. It
+/// must read what is drawn on focus, such as the colour of a border. Checking
+/// only that a focus ring widget exists is not enough: the widget is usually in
+/// the tree without focus too, so the test passes even if it draws nothing.
 /// [dialog] is the widget that contains a modal case, such as `AlertDialog`.
 void testKeyboardNavigation(
   List<ScreenCase> screens, {
@@ -284,6 +287,9 @@ class _StopControls {
 
 /// Presses Tab [stopCount] times, and expects [showsFocus] to accept the
 /// focused control each time.
+///
+/// [showsFocus] must read what is drawn on focus, and not only check that a
+/// focus ring widget exists: see [testKeyboardNavigation].
 Future<void> expectFocusShown(
   WidgetTester tester, {
   required int stopCount,

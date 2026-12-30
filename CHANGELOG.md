@@ -15,6 +15,8 @@
   reaches a control on it.
 - Keyboard navigation supports lazy lists, such as a `ListView`.
 - Keyboard navigation reports an undeclared control around a declared stop.
+- The `showsFocus` example reads the border of the focus ring. It only checked
+  that the ring exists, and passed even if the ring was never drawn.
 
 ## 0.1.0
 
