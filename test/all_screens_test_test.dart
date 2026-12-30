@@ -117,6 +117,55 @@ void main() {
     });
   });
 
+  group('the windows', () {
+    test('of the reflow checks include one 320 wide', () {
+      for (final viewports in [allViewports, largeTextViewports]) {
+        expect(viewports.map((viewport) => viewport.size.width), contains(320));
+      }
+    });
+
+    test('have one name per size', () {
+      final windows = {
+        ...allViewports,
+        ...largeTextViewports,
+        ...softKeyboardViewports,
+        ...truncatedTextViewports,
+      };
+      expect(windows.map((w) => w.name).toSet(), hasLength(windows.length));
+      expect(windows.map((w) => w.size).toSet(), hasLength(windows.length));
+    });
+  });
+
+  group('testEachScreen', () {
+    var opened = 0;
+    final screen = ScreenCase('counted', (tester) async {
+      opened++;
+      await pumpPage(tester, const Text('x'));
+    }, focusStops: const []);
+    setUp(() => opened = 0);
+
+    testEachScreen(
+      [screen],
+      'is open at the text scale',
+      viewports: const [smallestPhonePortrait],
+      textScale: 1.5,
+      check: (tester, _) async {
+        final media = MediaQuery.of(tester.element(find.text('x')));
+        expect(media.size, smallestPhonePortrait.size);
+        expect(media.textScaler.scale(10), 15);
+        expect(opened, 1);
+      },
+    );
+
+    testEachScreen(
+      [screen],
+      'is left to the check to open',
+      viewports: const [smallestPhonePortrait],
+      open: false,
+      check: (_, _) async => expect(opened, 0),
+    );
+  });
+
   group('the window', () {
     testWidgets('gets the size and the text scale of the test', (tester) async {
       setViewport(tester, phonePortrait);

@@ -1,3 +1,4 @@
+import 'package:all_screens_test/src/each_screen.dart';
 import 'package:all_screens_test/src/found_somewhere.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/viewports.dart';
@@ -12,21 +13,13 @@ void testLayout(
   List<ScreenCase> screens, {
   required Type textField,
   List<TestViewport> viewports = allViewports,
-}) {
-  for (final viewport in viewports) {
-    group('${viewport.name} (${viewport.size.width.toInt()}x'
-        '${viewport.size.height.toInt()})', () {
-      for (final screen in screens) {
-        testWidgets('${screen.name} lays out without overflow and every '
-            'control is reachable', (tester) async {
-          setViewport(tester, viewport);
-          await screen.open(tester);
-          await expectLaidOut(tester, screen, textField: textField);
-        });
-      }
-    });
-  }
-}
+}) => testEachScreen(
+  screens,
+  'lays out without overflow and every control is reachable',
+  viewports: viewports,
+  check: (tester, screen) =>
+      expectLaidOut(tester, screen, textField: textField),
+);
 
 /// Registers a test per screen and window: no widget found by [finder] is
 /// wider than [maxWidth]. One more test fails when [finder] matches on no
@@ -38,16 +31,12 @@ void testMaxWidth(
   required double maxWidth,
   required List<TestViewport> viewports,
 }) {
-  for (final viewport in viewports) {
-    for (final screen in screens) {
-      testWidgets('${viewport.name}: ${screen.name} has no $description wider '
-          'than ${maxWidth.toInt()}', (tester) async {
-        setViewport(tester, viewport);
-        await screen.open(tester);
-        expectMaxWidth(finder(), maxWidth);
-      });
-    }
-  }
+  testEachScreen(
+    screens,
+    'has no $description wider than ${maxWidth.toInt()}',
+    viewports: viewports,
+    check: (_, _) async => expectMaxWidth(finder(), maxWidth),
+  );
   testFoundSomewhere(
     screens,
     description: description,

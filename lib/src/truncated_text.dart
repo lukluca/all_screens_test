@@ -1,3 +1,4 @@
+import 'package:all_screens_test/src/each_screen.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/rendering.dart';
@@ -14,18 +15,16 @@ void testTruncatedText(
   List<TestViewport> viewports = truncatedTextViewports,
 }) {
   for (final scale in scales) {
-    for (final viewport in viewports) {
-      group('${scale}x text, ${viewport.name}', () {
-        for (final screen in screens) {
-          testWidgets('${screen.name} cuts no text that is whole at 1x', (
-            tester,
-          ) async {
-            setViewport(tester, viewport);
-            await expectNoNewTruncation(tester, screen, scale: scale);
-          });
-        }
-      });
-    }
+    group('${scale}x text,', () {
+      testEachScreen(
+        screens,
+        'cuts no text that is whole at 1x',
+        viewports: viewports,
+        open: false,
+        check: (tester, screen) =>
+            expectNoNewTruncation(tester, screen, scale: scale),
+      );
+    });
   }
 }
 

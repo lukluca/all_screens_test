@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:all_screens_test/src/each_screen.dart';
 import 'package:all_screens_test/src/paragraphs.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/viewports.dart';
@@ -14,17 +15,13 @@ void testTextGrowth(
   List<ScreenCase> screens, {
   double scale = 2,
   List<TestViewport> viewports = const [phonePortrait],
-}) {
-  for (final viewport in viewports) {
-    for (final screen in screens) {
-      testWidgets('${viewport.name}: ${screen.name} has no text that ignores '
-          'the ${scale}x size', (tester) async {
-        setViewport(tester, viewport);
-        await expectTextGrows(tester, screen, scale: scale);
-      });
-    }
-  }
-}
+}) => testEachScreen(
+  screens,
+  'has no text that ignores the ${scale}x size',
+  viewports: viewports,
+  open: false,
+  check: (tester, screen) => expectTextGrows(tester, screen, scale: scale),
+);
 
 /// Opens [screen] at 1x and at [scale], and expects every text on both to be
 /// [scale] times larger. A text on only one of the two is not compared.
