@@ -1,5 +1,8 @@
 ## Unreleased
 
+- `testTapTargets` and `testScreenReaderNames` scroll through the page, and no
+  longer miss what is below the fold.
+- `expectTapTargets` checks a screen that is already open.
 - Keyboard navigation accepts a screen with no focus stops, and fails when Tab
   reaches a control on it.
 - Keyboard navigation supports lazy lists, such as a `ListView`.
