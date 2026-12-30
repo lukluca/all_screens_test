@@ -112,7 +112,8 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - A scrolling list below or above a fixed control can fail the Tab order for a real reason: Flutter mixes the items scrolled out of view with that control. A `FocusTraversalGroup` around the list fixes the app.
 - The on-screen keyboard is only the space it takes, not a real keyboard.
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
-- Without `showsFocus`, a change that is hard to see counts as a visible focus, and so does an animation within 24 pixels of the control.
+- Without `showsFocus`, a change that is hard to see counts as a visible focus.
+- Without `showsFocus`, what an animation changes within 24 pixels of the control is left out, if it repeats within about 3 seconds. One that takes longer, or that a timer drives with no frame scheduled in between, can still count as a visible focus. A focus drawn only where the animation is fails, and needs `showsFocus`.
 - The value of a field is checked only if the screen opens with it filled.
 - `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do.
 - `testTapTargets`, `testScreenReaderNames`, `testFocusedFieldContrast`, `testTextGrowth`, `testTruncatedText`, `testMaxWidth`, `testSoftKeyboard`, `testLayout` and `testLargeText` scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
