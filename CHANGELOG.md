@@ -5,7 +5,8 @@ function runs one check on all of them:
 
 - `testKeyboardNavigation`: Tab and Shift+Tab walk the declared controls in
   order, with no trap and no undeclared control, and each one shows its focus.
-  A screen with no controls is supported.
+  A screen with no controls is supported. Focus shows when it changes the pixels
+  of a control, or as the app asks with `showsFocus`.
 - `testFocusInView`: the focused control is not hidden.
 - `testLayout` and `testLargeText`: nothing overflows and every declared control
   receives a tap, in windows from 320 px wide, as WCAG 1.4.10 asks, to a large
