@@ -43,7 +43,7 @@ final screens = [
 ];
 ```
 
-Then run the checks on the list:
+Then run the checks on the list ([`example/example.dart`](example/example.dart) is a complete file to run):
 
 ```dart
 void main() {
@@ -64,7 +64,9 @@ void main() {
 }
 ```
 
+- **A screen with no controls**, such as a splash screen, has `focusStops: const []`: Tab must then reach nothing.
 - **Widget types** are given by the app (`textField`, `dialog`), so the package works with any design system and depends only on Flutter.
+- **`open` must be repeatable:** `testTextGrowth` and `testTruncatedText` call it twice in one test. State kept outside the widget tree, such as a global store or a router, carries over unless `open` creates or resets it.
 - **Text scale and window** come from the tester. A `MediaQuery` in the app or in `open` that fixes the text scale hides the large-text problems.
 - **Fonts:** load the app's own fonts in `setUpAll`. The default test font is wider than real ones.
 - **Themes:** contrast is read in the theme the screens open with. An app with several themes calls `testFocusedFieldContrast` once per theme, inside a `group`.
@@ -75,6 +77,8 @@ void main() {
 - `testTruncatedText` accepts a text that is already cut at 1x, since it may be meant to be. `truncatedTexts` lists every cut text of an open screen.
 - Cut text is found when it exceeds its lines, with or without an ellipsis. Text covered or clipped by a parent widget is not.
 - The Tab order is read as a circle from the first stop. With two stops, a swapped order looks the same.
+- A lazy list, such as a `ListView`, must open at its start, with every item declared. After the last item, Tab may start again from the first item still built instead of the first of the list.
+- A scrolling list below or above a fixed control can fail the Tab order for a real reason: Flutter mixes the items scrolled out of view with that control. A `FocusTraversalGroup` around the list fixes the app.
 - The on-screen keyboard is only the space it takes, not a real keyboard.
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
 - The value of a field is checked only if the screen opens with it filled.

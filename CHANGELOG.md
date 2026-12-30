@@ -3,6 +3,10 @@
 - `testFocusedFieldContrast` checks the value of a filled field too.
 - `renderedContrast` leaves out what is outside the window: a text flush with
   its edge no longer reads as 21:1.
+- Keyboard navigation accepts a screen with no focus stops, and fails when Tab
+  reaches a control on it.
+- Keyboard navigation supports lazy lists, such as a `ListView`.
+- Keyboard navigation reports an undeclared control around a declared stop.
 
 ## 0.1.0
 

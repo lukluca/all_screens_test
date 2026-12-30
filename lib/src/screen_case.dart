@@ -19,11 +19,18 @@ class ScreenCase {
   ///
   /// It must follow the tester's window size, view insets and
   /// `platformDispatcher.textScaleFactor`, which the checks set before it runs.
+  ///
+  /// It must be repeatable: `testTextGrowth` and `testTruncatedText` call it
+  /// twice in one test and compare the two results. The widget tree is emptied
+  /// in between, but state kept outside it, such as a global store, a router or
+  /// a controller created once, carries over. Create or reset that state here.
   final Future<void> Function(WidgetTester tester) open;
 
   /// The controls a keyboard user reaches with Tab, in the order they must be
   /// reached. A finder per stop: the control that has focus is the one whose
   /// rectangle contains the finder's centre. Disabled controls are not stops.
+  ///
+  /// Empty for a screen with no controls, where Tab must reach nothing.
   final List<Finder Function()> focusStops;
 
   /// Whether this case is a dialog on top of another screen, whose keyboard
