@@ -1,13 +1,17 @@
-## Unreleased
+## 0.1.0
 
+- First version: keyboard navigation, focus in view, large text, truncated
+  text, text growth, focused field contrast, tap targets, screen reader names,
+  layout, on-screen keyboard, maximum width and title position, run on a list
+  of `ScreenCase`.
 - `testFocusedFieldContrast` checks the value of a filled field too.
 - `renderedContrast` leaves out what is outside the window: a text flush with
   its edge no longer reads as 21:1.
 - `testFocusedFieldContrast` and `testMaxWidth` fail when their type or finder
   matches on no screen at all. `testFoundSomewhere` and `expectFoundSomewhere`
   do the same for an app's own checks.
-- **Breaking:** `testTitlePosition` throws an `ArgumentError` for a screen that
-  is not in `titles`. Name it in the new `withoutTitle` to leave it out.
+- `testTitlePosition` throws an `ArgumentError` for a screen that is not in
+  `titles`. Name it in `withoutTitle` to leave it out.
 - `testTapTargets` and `testScreenReaderNames` scroll through the page, and no
   longer miss what is below the fold.
 - `expectTapTargets` checks a screen that is already open.
@@ -15,14 +19,11 @@
   reaches a control on it.
 - Keyboard navigation supports lazy lists, such as a `ListView`.
 - Keyboard navigation reports an undeclared control around a declared stop.
+- The text growth check measures text at the size drawn on screen: a text
+  shrunk back by a parent, such as a `FittedBox`, no longer passes.
+- `testLayout` and `testLargeText` cover a window 320 px wide, as WCAG 1.4.10
+  asks. Each window is a public constant, such as `smallestPhonePortrait`.
 - `testSoftKeyboard` reaches the fields and the submit button below the fold of
   a `ListView`.
 - The docs of `FormCase` ask for a finder of the whole submit button: with one
   of its label, a button half under the keyboard passes.
-
-## 0.1.0
-
-- First version: keyboard navigation, focus in view, large text, truncated
-  text, text growth, focused field contrast, tap targets, screen reader names,
-  layout, on-screen keyboard, maximum width and title position, run on a list
-  of `ScreenCase`.
