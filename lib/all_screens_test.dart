@@ -9,6 +9,7 @@ export 'src/each_screen.dart';
 export 'src/field_contrast.dart';
 export 'src/focus_in_view.dart';
 export 'src/form_case.dart';
+export 'src/found_somewhere.dart';
 export 'src/keyboard_navigation.dart';
 export 'src/large_text.dart';
 export 'src/layout.dart';
