@@ -100,6 +100,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - **Nothing to check:** `testFocusedFieldContrast` and `testMaxWidth` pass on a screen with no match, but one more test fails when the type or finder matches on no screen at all.
 - **Texts that may disappear:** `testTextGrowth` fails on a text shown at 1x and nowhere on the page at 2x. List the ones that go for a good reason, such as a label with a shorter version, as whole texts: `testTextGrowth(screens, mayDisappear: {'Add to favourites'})`. A text that changes each time the screen opens, such as a time, is ignored without listing it.
 - **Submit button:** the `submit` of a `FormCase` finds the whole button, such as `find.widgetWithText(FilledButton, 'Sign in')`. With `find.text('Sign in')` only the label is measured, and a button half under the keyboard passes.
+- **Fields taller than the room left:** on a phone in landscape the keyboard may leave less room than a field needs, such as one with a helper text or several lines. `testSoftKeyboard` then expects only the line being typed into to be visible.
 - **Titles:** `testTitlePosition` needs a finder in `titles` for every screen. List the screens that have no title in `withoutTitle`.
 - **One screen only:** every check is also an `expect...` function, such as `expectTabOrder`, for a screen that is already open.
 

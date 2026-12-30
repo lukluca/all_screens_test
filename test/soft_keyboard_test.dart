@@ -1,0 +1,137 @@
+import 'package:all_screens_test/all_screens_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'expect_fails.dart';
+
+const _helped = TextField(
+  decoration: InputDecoration(labelText: 'Email', helperText: 'Work email'),
+);
+const _multiline = TextField(maxLines: 8);
+
+/// A page under an [AppBar]: on [smallestPhoneLandscape], with the keyboard up,
+/// 64 pixels are left when it [resizes].
+Widget _page(List<Widget> children, {bool resizes = true}) => MaterialApp(
+  home: Scaffold(
+    resizeToAvoidBottomInset: resizes,
+    appBar: AppBar(title: const Text('Title')),
+    body: SingleChildScrollView(child: Column(children: children)),
+  ),
+);
+
+Future<void> Function() _check(
+  WidgetTester tester,
+  Rect visible, {
+  String typedText = 'typed text',
+}) =>
+    () => expectFieldsAbove(
+      tester,
+      find.byType(TextField),
+      visible,
+      typedText: typedText,
+    );
+
+Rect _keyboardUp(WidgetTester tester) {
+  setViewport(tester, smallestPhoneLandscape);
+  return raiseSoftKeyboard(tester, 200);
+}
+
+void main() {
+  for (final (name, field) in [
+    ('with a helper text', _helped),
+    ('of several lines', _multiline),
+  ]) {
+    group('a field $name, taller than the room left', () {
+      testSoftKeyboard(
+        [
+          FormCase(
+            ScreenCase(
+              name,
+              (tester) => tester.pumpWidget(
+                _page([
+                  const SizedBox(height: 300),
+                  field,
+                  TextButton(onPressed: () {}, child: const Text('Send')),
+                ]),
+              ),
+              focusStops: const [],
+            ),
+            submit: () => find.widgetWithText(TextButton, 'Send'),
+          ),
+        ],
+        textFields: {TextField},
+      );
+
+      testWidgets('is not whole above the keyboard', (tester) async {
+        _keyboardUp(tester);
+        await tester.pumpWidget(_page([field]));
+        expect(
+          tester.getSize(find.byType(TextField)).height,
+          greaterThan(tester.getSize(find.byType(Scrollable).first).height),
+        );
+      });
+    });
+  }
+
+  testWidgets('the last of many lines typed is the one expected', (
+    tester,
+  ) async {
+    final visible = _keyboardUp(tester);
+    await tester.pumpWidget(_page([_multiline]));
+    await _check(tester, visible, typedText: 'line\n' * 20)();
+  });
+
+  testWidgets('a line under the keyboard is reported', (tester) async {
+    final visible = _keyboardUp(tester);
+    // Taller than all the window above the keyboard, and typed at its end.
+    await tester.pumpWidget(
+      _page([const SizedBox(height: 40), _multiline], resizes: false),
+    );
+    await expectFails(
+      _check(tester, visible, typedText: 'line\n' * 7),
+      'the line being typed into in field 0 is at',
+    );
+  });
+
+  testWidgets('the line of a field with a helper text, under the keyboard, is '
+      'reported', (tester) async {
+    final visible = _keyboardUp(tester);
+    // The area is shorter than the field, and below the top of the keyboard.
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(
+              height: 64,
+              child: SingleChildScrollView(child: _helped),
+            ),
+          ),
+        ),
+      ),
+    );
+    await expectFails(
+      _check(tester, visible),
+      'the line being typed into in field 0 is at',
+    );
+  });
+
+  testWidgets('a field that would fit is expected to be whole', (tester) async {
+    final visible = _keyboardUp(tester);
+    // Its line is above the keyboard, its helper text is not.
+    await tester.pumpWidget(
+      _page([const SizedBox(height: 10), _helped], resizes: false),
+    );
+    await expectLater(
+      _check(tester, visible),
+      throwsA(
+        isA<TestFailure>().having(
+          (e) => e.message,
+          'message',
+          allOf(contains('field 0 is at'), isNot(contains('the line'))),
+        ),
+      ),
+    );
+  });
+}
