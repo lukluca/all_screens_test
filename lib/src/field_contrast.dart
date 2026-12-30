@@ -189,14 +189,15 @@ Future<double> _contrastIn(
   RenderBox box,
   Rect area,
 ) async {
-  final pixels = await drawnPixels(
+  final picture = await drawnPixels(
     tester,
     MatrixUtils.transformRect(box.getTransformTo(null), area),
     zoom: _zoom,
   );
-  if (pixels == null) {
+  if (picture == null) {
     return 1;
   }
+  final pixels = picture.pixels;
 
   final counts = <int, int>{};
   for (var i = 0; i < pixels.lengthInBytes; i += 4) {

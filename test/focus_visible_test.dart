@@ -112,22 +112,45 @@ void main() {
     await expectFocusVisible(tester, stopCount: 1);
   });
 
-  testWidgets('accepts a button next to a progress indicator', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Column(
-            children: [
-              button('One'),
-              const SizedBox(height: 100),
-              const CircularProgressIndicator(),
-            ],
-          ),
-        ),
-      ),
-    );
-    await expectFocusVisible(tester, stopCount: 1);
-  });
+  for (final (name, indicator) in [
+    ('circular', const CircularProgressIndicator()),
+    ('linear', const LinearProgressIndicator()),
+  ]) {
+    group('right above a $name progress indicator', () {
+      // Not pumpPage, which waits for the animations to end.
+      Future<void> pumpAbove(WidgetTester tester, Widget control) =>
+          tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(body: Column(children: [control, indicator])),
+            ),
+          );
+
+      for (final start in [0, 130, 470, 910, 1490]) {
+        testWidgets('fails on a control that draws no focus, '
+            'from $start ms', (tester) async {
+          await pumpAbove(
+            tester,
+            _Control(({required focused}) => _box(Colors.blue)),
+          );
+          await tester.pump(Duration(milliseconds: start));
+          await expectFails(
+            () => expectFocusVisible(tester, stopCount: 1),
+            _same,
+          );
+        });
+      }
+
+      testWidgets('accepts a button', (tester) async {
+        await pumpAbove(tester, button('One'));
+        await expectFocusVisible(tester, stopCount: 1);
+      });
+
+      testWidgets('accepts a field that only shows its cursor', (tester) async {
+        await pumpAbove(tester, const TextField(decoration: null));
+        await expectFocusVisible(tester, stopCount: 1);
+      });
+    });
+  }
 
   testWidgets('goes on from the control it compared', (tester) async {
     await pumpPage(
