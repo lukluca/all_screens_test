@@ -55,7 +55,11 @@ void main() {
         context.findAncestorWidgetOfExactType<FocusRing>() != null,
   );
   testSoftKeyboard([
-    FormCase(screens.named('sign in'), submit: () => find.text('Sign in')),
+    FormCase(
+      screens.named('sign in'),
+      // The whole button: its label alone may fit above the keyboard.
+      submit: () => find.widgetWithText(FilledButton, 'Sign in'),
+    ),
   ], textField: TextField);
 }
 

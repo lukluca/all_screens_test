@@ -10,5 +10,9 @@ class FormCase {
   final ScreenCase screen;
 
   /// Finds the control that submits the form.
+  ///
+  /// It must find the whole button, such as
+  /// `find.widgetWithText(FilledButton, 'Send')`, and not only its label: a
+  /// button half under the keyboard can have its label above it.
   final Finder Function() submit;
 }
