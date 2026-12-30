@@ -86,9 +86,9 @@ void main() {
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
 - The value of a field is checked only if the screen opens with it filled.
 - `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do.
-- `testTapTargets`, `testScreenReaderNames`, `testFocusedFieldContrast`, `testTextGrowth`, `testTruncatedText`, `testMaxWidth`, `testSoftKeyboard`, and `testLayout` and `testLargeText` for overflows, scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
+- `testTapTargets`, `testScreenReaderNames`, `testFocusedFieldContrast`, `testTextGrowth`, `testTruncatedText`, `testMaxWidth`, `testSoftKeyboard`, `testLayout` and `testLargeText` scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
   - what an area shows only by code, with `NeverScrollableScrollPhysics`;
   - what is more than 50 windows away from where a list opens, since a list can be endless;
   - for the size of a tap target, a control that is never whole in its area, such as one longer than the area.
-- `testLayout` and `testLargeText` look for a declared control only in what is built when the screen opens. One further down a lazy list is reported as missing.
+- `testLayout` and `testLargeText` check the first match of a declared control that they reach. A second one far from it in a lazy list is not reported as doubled.
 - These checks do not replace a walkthrough on a device with a screen reader.

@@ -40,12 +40,7 @@ Future<void> expectFoundSomewhere(
     setViewport(tester, viewport);
     for (final screen in screens) {
       await openAtScale(tester, screen, 1);
-      bool matches() => finder().evaluate().isNotEmpty;
-      var found = matches();
-      if (!found) {
-        await scrollThrough(tester, () async => found = found || matches());
-      }
-      if (found) {
+      if (await scrollUntilFound(tester, finder())) {
         return;
       }
     }

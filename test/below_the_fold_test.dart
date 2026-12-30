@@ -104,6 +104,74 @@ void main() {
       });
     });
 
+    group('below the fold of a $name, a declared control', () {
+      /// Opens a page with [row] below the fold, and checks its layout with the
+      /// button "Go" and the first row as stops, in this order: the check has
+      /// to go down the page, then up again.
+      Future<void> check(WidgetTester tester, Widget row) async {
+        setViewport(tester, phonePortrait);
+        final screen = ScreenCase(
+          'page',
+          (tester) => pumpPage(
+            tester,
+            page([
+              button('Top'),
+              const SizedBox(height: 3000),
+              Center(child: row),
+              const SizedBox(height: 1500),
+            ]),
+          ),
+          focusStops: [() => find.text('Go'), () => find.text('Top')],
+        );
+        await screen.open(tester);
+        await expectLaidOut(tester, screen, textField: TextField);
+      }
+
+      testWidgets('is found', (tester) async {
+        var taps = 0;
+        await check(
+          tester,
+          TextButton(onPressed: () => taps++, child: const Text('Go')),
+        );
+        await expectReceivesTap(tester, find.text('Go'), textField: TextField);
+        await tester.tap(find.text('Go'));
+        expect(taps, 1);
+      });
+
+      testWidgets('is found by the label of its field', (tester) async {
+        await check(tester, _field(label: Colors.black, name: 'Go'));
+      });
+
+      testWidgets('fails when it is missing', (tester) async {
+        await expectFails(
+          () => check(tester, button('Stop')),
+          'missing or doubled',
+        );
+      });
+
+      testWidgets('fails when it is doubled', (tester) async {
+        await expectFails(
+          () => check(tester, Column(children: [button('Go'), button('Go')])),
+          'missing or doubled',
+        );
+      });
+
+      testWidgets('fails when it is covered', (tester) async {
+        await expectFails(
+          () => check(
+            tester,
+            Stack(
+              children: [
+                button('Go'),
+                const Positioned.fill(child: ColoredBox(color: Colors.red)),
+              ],
+            ),
+          ),
+          'does not receive a tap',
+        );
+      });
+    });
+
     testWidgets('a $name with nothing wrong passes', (tester) async {
       setViewport(tester, phonePortrait);
       final screen = _screen(
@@ -125,6 +193,42 @@ void main() {
   }
 
   group('a list', () {
+    testWidgets('inside a page of a page view has its control found', (
+      tester,
+    ) async {
+      setViewport(tester, phonePortrait);
+      await pumpPage(
+        tester,
+        PageView(
+          children: [
+            _below(_pages['list']!, button('One')),
+            _below(_pages['list']!, button('Two')),
+          ],
+        ),
+      );
+      for (final name in ['Two', 'One']) {
+        await expectReceivesTap(tester, find.text(name), textField: TextField);
+      }
+    });
+
+    testWidgets('stays where it was when a control is missing', (tester) async {
+      setViewport(tester, phonePortrait);
+      final controller = ScrollController(initialScrollOffset: 700);
+      addTearDown(controller.dispose);
+      await pumpPage(
+        tester,
+        ListView(
+          controller: controller,
+          children: const [SizedBox(height: 4000)],
+        ),
+      );
+      await expectFails(
+        () => expectReceivesTap(tester, find.text('Go'), textField: TextField),
+        'missing or doubled',
+      );
+      expect(controller.offset, 700);
+    });
+
     testWidgets('has each of its fields checked, and stays where it was', (
       tester,
     ) async {

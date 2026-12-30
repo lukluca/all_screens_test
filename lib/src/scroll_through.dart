@@ -17,6 +17,22 @@ Future<void> scrollThrough(
   await _scrollAreasOf(tester, null, check);
 }
 
+/// Scrolls through the page as [scrollThrough] does until [finder] matches,
+/// stops there, and returns whether it did. It does not scroll when there is a
+/// match already. With no match, every area is put back where it was.
+///
+/// A lazy list, such as a `ListView`, builds only what is near the window: this
+/// builds the rest of it.
+Future<bool> scrollUntilFound(WidgetTester tester, Finder finder) async {
+  bool found() => finder.evaluate().isNotEmpty;
+  if (!found()) {
+    await _scrollAreasOf(tester, null, () async {}, until: found);
+  }
+  return found();
+}
+
+bool _never() => false;
+
 /// Runs [action], which may scroll the areas around [context], and puts them
 /// back where they were.
 Future<void> keepingScroll(
@@ -40,16 +56,21 @@ Future<void> keepingScroll(
 const _maxLengths = 50;
 
 /// Scrolls the outermost areas inside [parent], or on the whole screen, and
-/// returns whether there is any.
+/// returns whether there is any. Once [until] holds, it stops and leaves them
+/// where they are.
 Future<bool> _scrollAreasOf(
   WidgetTester tester,
   ScrollableState? parent,
-  Future<void> Function() check,
-) async {
+  Future<void> Function() check, {
+  bool Function() until = _never,
+}) async {
   final areas = _areasOf(tester, parent);
   for (final area in areas) {
+    if (until()) {
+      break;
+    }
     if (area.mounted) {
-      await _scrollArea(tester, area, check);
+      await _scrollArea(tester, area, check, until);
     }
   }
   return areas.isNotEmpty;
@@ -59,6 +80,7 @@ Future<void> _scrollArea(
   WidgetTester tester,
   ScrollableState area,
   Future<void> Function() check,
+  bool Function() until,
 ) async {
   final opened = area.position.pixels;
   final reach = area.position.viewportDimension * _maxLengths;
@@ -67,10 +89,10 @@ Future<void> _scrollArea(
   var offset = max(area.position.minScrollExtent, opened - reach);
   while (area.mounted) {
     await _scrollTo(tester, area, offset);
-    if (!await _scrollAreasOf(tester, area, check)) {
+    if (!await _scrollAreasOf(tester, area, check, until: until)) {
       await check();
     }
-    if (!area.mounted) {
+    if (!area.mounted || until()) {
       return;
     }
     // Read again each time: a lazy list only estimates where it ends.
