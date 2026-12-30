@@ -17,6 +17,24 @@ Future<void> scrollThrough(
   await _scrollAreasOf(tester, null, check);
 }
 
+/// Runs [action], which may scroll the areas around [context], and puts them
+/// back where they were.
+Future<void> keepingScroll(
+  WidgetTester tester,
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  final opened = [
+    for (final area in _areasAround(context)) (area, area.position.pixels),
+  ];
+  await action();
+  for (final (area, offset) in opened) {
+    if (area.mounted) {
+      await _scrollTo(tester, area, offset);
+    }
+  }
+}
+
 /// How far an area is followed on each side of where it opens, in lengths of
 /// the area: a list can be endless.
 const _maxLengths = 50;
@@ -104,8 +122,8 @@ List<ScrollableState> _areasOf(WidgetTester tester, ScrollableState? parent) {
   };
   return [
     for (final area in areas)
-      if (!_ancestorsOf(
-        area,
+      if (!_areasAround(
+        area.context,
       ).takeWhile((ancestor) => ancestor != parent).any(areas.contains))
         area,
   ];
@@ -130,8 +148,9 @@ bool _canScroll(WidgetTester tester, ScrollableState area) {
   return shown.width > 0 && shown.height > 0;
 }
 
-Iterable<ScrollableState> _ancestorsOf(ScrollableState area) sync* {
-  var ancestor = area.context.findAncestorStateOfType<ScrollableState>();
+/// The areas [context] is in, innermost first.
+Iterable<ScrollableState> _areasAround(BuildContext context) sync* {
+  var ancestor = context.findAncestorStateOfType<ScrollableState>();
   while (ancestor != null) {
     yield ancestor;
     ancestor = ancestor.context.findAncestorStateOfType<ScrollableState>();

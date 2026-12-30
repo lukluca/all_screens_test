@@ -105,7 +105,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 
 ## Limits
 
-- `testTruncatedText` accepts a text that is already cut at 1x, since it may be meant to be. `truncatedTexts` lists every cut text of an open screen.
+- `testTruncatedText` accepts a text that is already cut at 1x, since it may be meant to be. `truncatedTexts` lists the cut texts of an open screen, without scrolling: of a lazy list, only those near the window.
 - Cut text is found when it exceeds its lines, with or without an ellipsis. Text covered or clipped by a parent widget is not.
 - The Tab order is read as a circle from the first stop. With two stops, a swapped order looks the same.
 - A lazy list, such as a `ListView`, must open at its start, with every item declared. After the last item, Tab may start again from the first item still built instead of the first of the list.
@@ -115,8 +115,9 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - Without `showsFocus`, a change that is hard to see counts as a visible focus, and so does an animation within 24 pixels of the control.
 - The value of a field is checked only if the screen opens with it filled.
 - `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do.
-- `testTapTargets`, `testScreenReaderNames` and `testSoftKeyboard` scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
+- `testTapTargets`, `testScreenReaderNames`, `testFocusedFieldContrast`, `testTextGrowth`, `testTruncatedText`, `testMaxWidth`, `testSoftKeyboard`, and `testLayout` and `testLargeText` for overflows, scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
   - what an area shows only by code, with `NeverScrollableScrollPhysics`;
   - what is more than 50 windows away from where a list opens, since a list can be endless;
   - for the size of a tap target, a control that is never whole in its area, such as one longer than the area.
+- `testLayout` and `testLargeText` look for a declared control only in what is built when the screen opens. One further down a lazy list is reported as missing.
 - These checks do not replace a walkthrough on a device with a screen reader.

@@ -6,6 +6,7 @@ import 'package:all_screens_test/src/found_somewhere.dart';
 import 'package:all_screens_test/src/paragraphs.dart';
 import 'package:all_screens_test/src/pixels.dart';
 import 'package:all_screens_test/src/screen_case.dart';
+import 'package:all_screens_test/src/scroll_through.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -44,54 +45,89 @@ void testFocusedFieldContrast(
 }
 
 /// Gives focus to each of [fields], and expects its texts to have a contrast
-/// of at least [minimumRatio]. A field that cannot take focus, or that
-/// is behind a dialog, is skipped.
+/// of at least [minimumRatio], scrolling through the page to reach them all. A
+/// field that cannot take focus, or that is behind a dialog, is skipped.
 Future<void> expectFocusedFieldContrast(
   WidgetTester tester,
   Finder fields, {
   double minimumRatio = 4.5,
 }) async {
-  for (var i = 0; i < fields.evaluate().length; i++) {
-    final field = fields.at(i);
-    final editable = tester.widget<EditableText>(
-      find.descendant(of: field, matching: find.byType(EditableText)),
-    );
-    editable.focusNode.requestFocus();
-    await tester.pumpAndSettle();
-    if (!editable.focusNode.hasFocus) {
-      continue;
-    }
-    await tester.ensureVisible(field);
-    await tester.pumpAndSettle();
-    if (field.hitTestable().evaluate().isEmpty) {
-      continue;
-    }
-    for (final paragraph in visibleParagraphs(scope: field)) {
-      final text = paragraph.text.toPlainText();
-      if (text.trim().isEmpty) {
-        continue;
+  final checked = Set<Element>.identity();
+  await scrollThrough(tester, () async {
+    for (var i = 0; i < fields.evaluate().length; i++) {
+      final field = fields.evaluate().elementAt(i);
+      if (checked.add(field)) {
+        // Focus scrolls to the field, and a lazy list then drops others.
+        await keepingScroll(
+          tester,
+          field,
+          () => _expectFieldContrast(
+            tester,
+            find.byElementPredicate((element) => element == field),
+            minimumRatio,
+            'the focused field $i',
+          ),
+        );
       }
-      expect(
-        await renderedContrast(tester, paragraph),
-        greaterThanOrEqualTo(minimumRatio),
-        reason: 'the contrast of "$text" in the focused field $i',
-      );
     }
-    final value = tester
-        .state<EditableTextState>(
-          find.descendant(of: field, matching: find.byType(EditableText)),
-        )
-        .renderEditable;
-    final text = value.text?.toPlainText() ?? '';
+  });
+}
+
+Future<void> _expectFieldContrast(
+  WidgetTester tester,
+  Finder field,
+  double minimumRatio,
+  String name,
+) async {
+  final editable = tester.widget<EditableText>(
+    find.descendant(of: field, matching: find.byType(EditableText)),
+  );
+  editable.focusNode.requestFocus();
+  await _pumpAnimations(tester);
+  if (!editable.focusNode.hasFocus) {
+    return;
+  }
+  await tester.ensureVisible(field);
+  await _pumpAnimations(tester);
+  if (field.hitTestable().evaluate().isEmpty) {
+    return;
+  }
+  final texts = find.descendant(of: field, matching: visibleParagraphs);
+  for (final paragraph in tester.renderObjectList<RenderParagraph>(texts)) {
+    final text = paragraph.text.toPlainText();
     if (text.trim().isEmpty) {
       continue;
     }
     expect(
-      await _valueContrast(tester, value),
+      await renderedContrast(tester, paragraph),
       greaterThanOrEqualTo(minimumRatio),
-      reason: 'the contrast of "$text" in the focused field $i',
+      reason: 'the contrast of "$text" in $name',
     );
   }
+  final value = tester
+      .state<EditableTextState>(
+        find.descendant(of: field, matching: find.byType(EditableText)),
+      )
+      .renderEditable;
+  final text = value.text?.toPlainText() ?? '';
+  if (text.trim().isEmpty) {
+    return;
+  }
+  expect(
+    await _valueContrast(tester, value),
+    greaterThanOrEqualTo(minimumRatio),
+    reason: 'the contrast of "$text" in $name',
+  );
+}
+
+/// Lets the label float and the page scroll to the field.
+///
+/// Not pumpAndSettle: a progress indicator on the page never settles.
+Future<void> _pumpAnimations(WidgetTester tester) async {
+  await tester.pump();
+  // Twice: scrolling to the field starts at the end of the first frame.
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pump(const Duration(seconds: 1));
 }
 
 /// The contrast of the value [editable] draws, read without its cursor and its
