@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:all_screens_test/src/each_screen.dart';
+import 'package:all_screens_test/src/found_somewhere.dart';
 import 'package:all_screens_test/src/paragraphs.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/viewports.dart';
@@ -15,22 +16,31 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// The colours are those the screens open with: an app with several themes
 /// calls this once per theme, inside a `group`. [textField] is the app's text
-/// field widget, such as `TextField`.
+/// field widget, such as `TextField`. One more test fails when no screen has
+/// it.
 void testFocusedFieldContrast(
   List<ScreenCase> screens, {
   required Type textField,
   double minimumRatio = 4.5,
   List<TestViewport> viewports = const [phonePortrait],
-}) => testEachScreen(
-  screens,
-  'has readable labels in its focused fields',
-  viewports: viewports,
-  check: (tester, _) => expectFocusedFieldContrast(
-    tester,
-    find.byType(textField),
-    minimumRatio: minimumRatio,
-  ),
-);
+}) {
+  testEachScreen(
+    screens,
+    'has readable labels in its focused fields',
+    viewports: viewports,
+    check: (tester, _) => expectFocusedFieldContrast(
+      tester,
+      find.byType(textField),
+      minimumRatio: minimumRatio,
+    ),
+  );
+  testFoundSomewhere(
+    screens,
+    description: '$textField',
+    finder: () => find.byType(textField),
+    viewports: viewports,
+  );
+}
 
 /// Gives focus to each of [fields], and expects its texts to have a contrast
 /// of at least [minimumRatio]. A field that cannot take focus, or that

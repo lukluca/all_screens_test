@@ -1,4 +1,5 @@
 import 'package:all_screens_test/src/each_screen.dart';
+import 'package:all_screens_test/src/found_somewhere.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/widgets.dart';
@@ -21,19 +22,28 @@ void testLayout(
 );
 
 /// Registers a test per screen and window: no widget found by [finder] is
-/// wider than [maxWidth].
+/// wider than [maxWidth]. One more test fails when [finder] matches on no
+/// screen.
 void testMaxWidth(
   List<ScreenCase> screens, {
   required String description,
   required Finder Function() finder,
   required double maxWidth,
   required List<TestViewport> viewports,
-}) => testEachScreen(
-  screens,
-  'has no $description wider than ${maxWidth.toInt()}',
-  viewports: viewports,
-  check: (_, _) async => expectMaxWidth(finder(), maxWidth),
-);
+}) {
+  testEachScreen(
+    screens,
+    'has no $description wider than ${maxWidth.toInt()}',
+    viewports: viewports,
+    check: (_, _) async => expectMaxWidth(finder(), maxWidth),
+  );
+  testFoundSomewhere(
+    screens,
+    description: description,
+    finder: finder,
+    viewports: viewports,
+  );
+}
 
 /// Expects the open [screen] to have thrown no layout error, and each of its
 /// focus stops to receive a tap.

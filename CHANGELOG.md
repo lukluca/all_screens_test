@@ -3,6 +3,11 @@
 - `testFocusedFieldContrast` checks the value of a filled field too.
 - `renderedContrast` leaves out what is outside the window: a text flush with
   its edge no longer reads as 21:1.
+- `testFocusedFieldContrast` and `testMaxWidth` fail when their type or finder
+  matches on no screen at all. `testFoundSomewhere` and `expectFoundSomewhere`
+  do the same for an app's own checks.
+- **Breaking:** `testTitlePosition` throws an `ArgumentError` for a screen that
+  is not in `titles`. Name it in the new `withoutTitle` to leave it out.
 - `testTapTargets` and `testScreenReaderNames` scroll through the page, and no
   longer miss what is below the fold.
 - `expectTapTargets` checks a screen that is already open.
