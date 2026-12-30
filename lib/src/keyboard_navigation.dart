@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:all_screens_test/src/focus_visible.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/services.dart';
@@ -11,15 +12,20 @@ import 'package:flutter_test/flutter_test.dart';
 /// focus, and focus stays inside a modal (WCAG 2.1.1 Keyboard, 2.1.2 No
 /// Keyboard Trap, 2.4.3 Focus Order, 2.4.7 Focus Visible).
 ///
+/// Without [showsFocus], a control shows its focus when its pixels change with
+/// it: see [expectFocusVisible]. An app that wants more than any change, such
+/// as its own focus ring, gives [showsFocus].
+///
 /// [showsFocus] tells whether the control focused at a context shows it. It
 /// must read what is drawn on focus, such as the colour of a border. Checking
 /// only that a focus ring widget exists is not enough: the widget is usually in
 /// the tree without focus too, so the test passes even if it draws nothing.
+///
 /// [dialog] is the widget that contains a modal case, such as `AlertDialog`.
 void testKeyboardNavigation(
   List<ScreenCase> screens, {
-  required bool Function(BuildContext context) showsFocus,
   required Type dialog,
+  bool Function(BuildContext context)? showsFocus,
   List<TestViewport> viewports = const [phonePortrait, desktopWindow],
 }) {
   for (final viewport in viewports) {
@@ -44,11 +50,14 @@ void testKeyboardNavigation(
         testWidgets('every control Tab reaches shows its focus '
             '(WCAG 2.4.7)', (tester) async {
           await open(tester);
-          await expectFocusShown(
-            tester,
-            stopCount: screen.focusStops.length,
-            showsFocus: showsFocus,
-          );
+          final stopCount = screen.focusStops.length;
+          await (showsFocus == null
+              ? expectFocusVisible(tester, stopCount: stopCount)
+              : expectFocusShown(
+                  tester,
+                  stopCount: stopCount,
+                  showsFocus: showsFocus,
+                ));
         });
 
         if (screen.isModal) {

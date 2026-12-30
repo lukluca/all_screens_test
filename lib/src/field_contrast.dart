@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:all_screens_test/src/each_screen.dart';
 import 'package:all_screens_test/src/found_somewhere.dart';
 import 'package:all_screens_test/src/paragraphs.dart';
+import 'package:all_screens_test/src/pixels.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/rendering.dart';
@@ -152,32 +153,17 @@ Future<double> _contrastIn(
   RenderBox box,
   Rect area,
 ) async {
-  final view = tester.binding.renderViews.firstWhere(
-    (view) => view.flutterView == tester.view,
+  final pixels = await drawnPixels(
+    tester,
+    MatrixUtils.transformRect(box.getTransformTo(null), area),
+    zoom: _zoom,
   );
-  final pixelRatio = tester.view.devicePixelRatio;
-  final logical = MatrixUtils.transformRect(box.getTransformTo(null), area);
-  final physical = Rect.fromLTRB(
-    logical.left * pixelRatio,
-    logical.top * pixelRatio,
-    logical.right * pixelRatio,
-    logical.bottom * pixelRatio,
-  ).intersect(Offset.zero & tester.view.physicalSize);
-  if (physical.isEmpty) {
+  if (pixels == null) {
     return 1;
   }
-  // The tests have no other access to the pixels of the window.
-  // ignore: invalid_use_of_protected_member
-  final layer = view.layer! as OffsetLayer;
-  final pixels = await tester.binding.runAsync(() async {
-    final image = await layer.toImage(physical, pixelRatio: _zoom / pixelRatio);
-    final data = await image.toByteData();
-    image.dispose();
-    return data!;
-  });
 
   final counts = <int, int>{};
-  for (var i = 0; i < pixels!.lengthInBytes; i += 4) {
+  for (var i = 0; i < pixels.lengthInBytes; i += 4) {
     final color = pixels.getUint32(i);
     if (color & 0xFF != 0xFF) {
       continue; // Transparent, even in part: its colour on screen is unknown.

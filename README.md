@@ -63,7 +63,9 @@ void main() {
 }
 ```
 
-`showsFocus` must read what the app draws on focus. Here `FocusRing` is a widget of the app that draws a border around a control, transparent without focus:
+Without `showsFocus`, the check compares the pixels of each control with and without focus, and fails when nothing changes. Any change is enough, such as the shade Material draws on a focused button.
+
+Give `showsFocus` to ask for more, such as the app's own focus ring on every control. It must read what the app draws on focus. Here `FocusRing` is a widget of the app that draws a border around a control, transparent without focus:
 
 ```dart
 /// Whether the ring around the control at [context] is the only one drawn.
@@ -109,6 +111,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - A scrolling list below or above a fixed control can fail the Tab order for a real reason: Flutter mixes the items scrolled out of view with that control. A `FocusTraversalGroup` around the list fixes the app.
 - The on-screen keyboard is only the space it takes, not a real keyboard.
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
+- Without `showsFocus`, a change that is hard to see counts as a visible focus, and so does an animation within 24 pixels of the control.
 - The value of a field is checked only if the screen opens with it filled.
 - `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do.
 - `testTapTargets` and `testScreenReaderNames` scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
