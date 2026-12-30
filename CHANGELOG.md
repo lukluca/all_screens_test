@@ -23,3 +23,7 @@
   shrunk back by a parent, such as a `FittedBox`, no longer passes.
 - `testLayout` and `testLargeText` cover a window 320 px wide, as WCAG 1.4.10
   asks. Each window is a public constant, such as `smallestPhonePortrait`.
+- `testSoftKeyboard` reaches the fields and the submit button below the fold of
+  a `ListView`.
+- The docs of `FormCase` ask for a finder of the whole submit button: with one
+  of its label, a button half under the keyboard passes.

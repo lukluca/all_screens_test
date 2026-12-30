@@ -1,4 +1,5 @@
 import 'package:all_screens_test/src/form_case.dart';
+import 'package:all_screens_test/src/scroll_through.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,45 +61,122 @@ Rect raiseSoftKeyboard(WidgetTester tester, double height) {
   return Offset.zero & Size(window.width, window.height - height);
 }
 
-/// Types [typedText] into each of [fields], and expects the field to stay
-/// inside [visible] while it is typed into.
+/// Types [typedText] into each of [fields], scrolling through the page to reach
+/// them all, and expects the field to stay inside [visible] while it is typed
+/// into.
 Future<void> expectFieldsAbove(
   WidgetTester tester,
   Finder fields,
   Rect visible, {
   required String typedText,
 }) async {
-  expect(fields, findsWidgets, reason: 'the form has no text field');
-  for (var i = 0; i < fields.evaluate().length; i++) {
-    final field = fields.at(i);
-    await tester.ensureVisible(field);
-    await tester.pumpAndSettle();
-    await tester.tap(field);
-    await tester.pumpAndSettle();
-    await tester.enterText(field, typedText);
-    await tester.pumpAndSettle();
+  final typedInto = <Element>{};
+  await scrollThrough(tester, () async {
+    final restore = _scrollPositions(tester);
+    // Typing scrolls the page, and a lazy list then drops some fields and
+    // builds others: each one is looked up from the same scroll position.
+    for (var i = 0; i < fields.evaluate().length; i++) {
+      final element = fields.evaluate().elementAt(i);
+      if (typedInto.add(element)) {
+        await _expectFieldAbove(
+          tester,
+          find.byElementPredicate((e) => e == element),
+          visible,
+          typedText: typedText,
+          what: 'field ${typedInto.length - 1}',
+        );
+        await restore();
+      }
+    }
+  });
+  expect(typedInto, isNotEmpty, reason: 'the form has no text field');
+}
 
-    expect(tester.takeException(), isNull);
-    _expectInside(tester.getRect(field), visible, 'field $i');
-  }
+Future<void> _expectFieldAbove(
+  WidgetTester tester,
+  Finder field,
+  Rect visible, {
+  required String typedText,
+  required String what,
+}) async {
+  final widget = tester.widget(field);
+  await tester.ensureVisible(field);
+  await tester.pumpAndSettle();
+  await tester.tap(field);
+  await tester.pumpAndSettle();
+  await tester.enterText(field, typedText);
+  await tester.pumpAndSettle();
+
+  expect(tester.takeException(), isNull);
+  _expectInside(tester.getRect(field), visible, what, widget);
+}
+
+/// Records where every scrolling area is, and returns what puts them back.
+Future<void> Function() _scrollPositions(WidgetTester tester) {
+  final offsets = {
+    for (final area in tester.stateList<ScrollableState>(
+      find.byType(Scrollable),
+    ))
+      if (area.position.hasPixels) area: area.position.pixels,
+  };
+  return () async {
+    for (final MapEntry(key: area, value: offset) in offsets.entries) {
+      if (area.mounted && area.position.pixels != offset) {
+        area.position.jumpTo(offset);
+      }
+    }
+    await tester.pumpAndSettle();
+  };
 }
 
 /// Expects [control] to fit inside [visible] once it is scrolled into view.
+///
+/// When it is not built yet, as below the fold of a `ListView`, the page is
+/// scrolled through to find it.
+///
+/// Only what [control] finds is measured: give the whole button, not its label.
 Future<void> expectScrollsInto(
   WidgetTester tester,
   Finder control,
   Rect visible,
 ) async {
+  var found = false;
+  Future<void> check() async {
+    if (!found && control.evaluate().isNotEmpty) {
+      found = true;
+      await _expectControlScrollsInto(tester, control, visible);
+    }
+  }
+
+  await check();
+  if (!found) {
+    await scrollThrough(tester, check);
+  }
+  if (!found) {
+    // Fails, with the description of the finder.
+    expect(control, findsOneWidget);
+  }
+}
+
+Future<void> _expectControlScrollsInto(
+  WidgetTester tester,
+  Finder control,
+  Rect visible,
+) async {
   expect(control, findsOneWidget);
+  final widget = tester.widget(control);
   await tester.ensureVisible(control);
   await tester.pumpAndSettle();
 
   expect(tester.takeException(), isNull);
-  _expectInside(tester.getRect(control), visible, 'the submit button');
+  _expectInside(tester.getRect(control), visible, 'the submit button', widget);
 }
 
-void _expectInside(Rect rect, Rect visible, String what) => expect(
-  rect.top >= visible.top && rect.bottom <= visible.bottom,
-  isTrue,
-  reason: '$what is at $rect, not inside the area above the keyboard $visible',
-);
+void _expectInside(Rect rect, Rect visible, String what, Widget widget) =>
+    expect(
+      rect.top >= visible.top && rect.bottom <= visible.bottom,
+      isTrue,
+      reason:
+          '$what is at $rect, not inside the area above the keyboard '
+          '$visible: $widget',
+    );
