@@ -46,27 +46,30 @@ void testMaxWidth(
   );
 }
 
-/// Expects the open [screen] to have thrown no layout error, and each of its
-/// focus stops to receive a tap. It then scrolls through the page, and expects
-/// what comes into view to throw no layout error either.
+/// Expects the open [screen] to have thrown no layout error, and to throw none
+/// when the page is scrolled through. Then expects each of its focus stops to
+/// receive a tap.
 Future<void> expectLaidOut(
   WidgetTester tester,
   ScreenCase screen, {
   required Type textField,
 }) async {
-  expect(tester.takeException(), isNull);
-  for (final stop in screen.focusStops) {
-    await expectReceivesTap(tester, stop(), textField: textField);
-  }
   await scrollThrough(
     tester,
     () async => expect(tester.takeException(), isNull),
   );
+  for (final stop in screen.focusStops) {
+    await expectReceivesTap(tester, stop(), textField: textField);
+  }
   expect(tester.takeException(), isNull);
 }
 
 /// Expects [control] to be on the page once, and to receive a tap at its
 /// centre after being scrolled into view.
+///
+/// When it is not built yet, as below the fold of a `ListView`, the page is
+/// scrolled through to find it. Two matches in a lazy list are reported only
+/// when they are built together.
 ///
 /// A [control] inside a [textField], such as its floating label, stands for
 /// the whole field.
@@ -75,6 +78,7 @@ Future<void> expectReceivesTap(
   Finder control, {
   required Type textField,
 }) async {
+  await scrollUntilFound(tester, control);
   expect(control, findsOneWidget, reason: 'a control is missing or doubled');
   final field = find.ancestor(of: control, matching: find.byType(textField));
   final target = field.evaluate().isEmpty ? control : field;

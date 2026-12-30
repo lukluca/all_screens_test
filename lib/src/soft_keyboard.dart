@@ -140,29 +140,7 @@ Future<void> expectScrollsInto(
   Finder control,
   Rect visible,
 ) async {
-  var found = false;
-  Future<void> check() async {
-    if (!found && control.evaluate().isNotEmpty) {
-      found = true;
-      await _expectControlScrollsInto(tester, control, visible);
-    }
-  }
-
-  await check();
-  if (!found) {
-    await scrollThrough(tester, check);
-  }
-  if (!found) {
-    // Fails, with the description of the finder.
-    expect(control, findsOneWidget);
-  }
-}
-
-Future<void> _expectControlScrollsInto(
-  WidgetTester tester,
-  Finder control,
-  Rect visible,
-) async {
+  await scrollUntilFound(tester, control);
   expect(control, findsOneWidget);
   final widget = tester.widget(control);
   await tester.ensureVisible(control);

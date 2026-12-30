@@ -1,39 +1,31 @@
 ## 0.1.0
 
-- First version: keyboard navigation, focus in view, large text, truncated
-  text, text growth, focused field contrast, tap targets, screen reader names,
-  layout, on-screen keyboard, maximum width and title position, run on a list
-  of `ScreenCase`.
-- `testFocusedFieldContrast` checks the value of a filled field too.
-- `renderedContrast` leaves out what is outside the window: a text flush with
-  its edge no longer reads as 21:1.
-- `testFocusedFieldContrast` and `testMaxWidth` fail when their type or finder
-  matches on no screen at all. `testFoundSomewhere` and `expectFoundSomewhere`
-  do the same for an app's own checks.
-- `testTitlePosition` throws an `ArgumentError` for a screen that is not in
-  `titles`. Name it in `withoutTitle` to leave it out.
-- `testTapTargets` and `testScreenReaderNames` scroll through the page, and no
-  longer miss what is below the fold.
-- The checks on field contrast, text growth, truncated text, maximum width and
-  overflows scroll through the page too, and no longer miss what is below the
-  fold of a lazy list, such as a `ListView`. So does `testFoundSomewhere`.
-- **Breaking:** `expectMaxWidth` takes the tester first and returns a `Future`,
-  to scroll through the page. Await it.
-- `expectTapTargets` checks a screen that is already open.
-- Keyboard navigation accepts a screen with no focus stops, and fails when Tab
-  reaches a control on it.
-- Keyboard navigation supports lazy lists, such as a `ListView`.
-- Keyboard navigation reports an undeclared control around a declared stop.
-- `showsFocus` is optional in `testKeyboardNavigation`: without it, the pixels of
-  each control are compared with and without focus. `expectFocusVisible` does
-  the same on a screen that is already open.
-- The `showsFocus` example reads the border of the focus ring. It only checked
-  that the ring exists, and passed even if the ring was never drawn.
-- The text growth check measures text at the size drawn on screen: a text
-  shrunk back by a parent, such as a `FittedBox`, no longer passes.
-- `testLayout` and `testLargeText` cover a window 320 px wide, as WCAG 1.4.10
-  asks. Each window is a public constant, such as `smallestPhonePortrait`.
-- `testSoftKeyboard` reaches the fields and the submit button below the fold of
-  a `ListView`.
-- The docs of `FormCase` ask for a finder of the whole submit button: with one
-  of its label, a button half under the keyboard passes.
+First version. The app lists its screens once, as `ScreenCase`s, and each
+function runs one check on all of them:
+
+- `testKeyboardNavigation`: Tab and Shift+Tab walk the declared controls in
+  order, with no trap and no undeclared control, and each one shows its focus.
+  A screen with no controls is supported. Focus shows when it changes the pixels
+  of a control, or as the app asks with `showsFocus`.
+- `testFocusInView`: the focused control is not hidden.
+- `testLayout` and `testLargeText`: nothing overflows and every declared control
+  receives a tap, in windows from 320 px wide, as WCAG 1.4.10 asks, to a large
+  desktop. Each window is a public constant, such as `smallestPhonePortrait`.
+- `testTruncatedText` and `testTextGrowth`: larger text is not cut, and grows as
+  drawn on screen, even inside a parent that shrinks it, such as a `FittedBox`.
+- `testFocusedFieldContrast`: the label and the value of a focused field are
+  readable.
+- `testTapTargets` and `testScreenReaderNames`: every control is large enough
+  and has a name.
+- `testSoftKeyboard`: the fields and the submit button of a `FormCase` stay
+  above the on-screen keyboard.
+- `testMaxWidth` and `testTitlePosition`: widths and titles are consistent. A
+  screen with no title is named in `withoutTitle`.
+
+Also:
+
+- What is below the fold is checked too, in lazy lists such as a `ListView`
+  included. The README lists the limits.
+- `testFocusedFieldContrast` and `testMaxWidth` fail when they match on no
+  screen at all. `testFoundSomewhere` does the same for an app's own checks.
+- Each check is also an `expect...` function, for a screen that is already open.
