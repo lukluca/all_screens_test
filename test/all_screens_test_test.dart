@@ -27,7 +27,10 @@ void main() {
       showsFocus: (_) => true,
     );
     testSoftKeyboard([
-      FormCase(formScreen, submit: () => find.text('Submit')),
+      FormCase(
+        formScreen,
+        submit: () => find.widgetWithText(TextButton, 'Submit'),
+      ),
     ], textField: TextField);
     testMaxWidth(
       screens,
@@ -575,6 +578,114 @@ void main() {
     });
   });
 
+  group('the on-screen keyboard check, in a lazy list,', () {
+    const gap = SizedBox(height: 1500);
+    const email = TextField(decoration: InputDecoration(labelText: 'Email'));
+
+    /// Goes under the keyboard once it has focus.
+    const jumpingField = _JumpsDown(child: TextField());
+
+    Future<Rect> open(WidgetTester tester, List<Widget> children) async {
+      setViewport(tester, phonePortrait);
+      final visible = raiseSoftKeyboard(tester, 200);
+      await pumpPage(tester, ListView(children: children));
+      return visible;
+    }
+
+    Future<void> checkFields(WidgetTester tester, Rect visible) =>
+        expectFieldsAbove(
+          tester,
+          find.byType(TextField),
+          visible,
+          typedText: 'a',
+        );
+
+    testWidgets('reaches a submit button below the fold', (tester) async {
+      final visible = await open(tester, [email, gap, button('Submit')]);
+      expect(find.text('Submit'), findsNothing);
+      await expectScrollsInto(
+        tester,
+        find.widgetWithText(TextButton, 'Submit'),
+        visible,
+      );
+    });
+
+    testWidgets('fails when there is no submit button', (tester) async {
+      final visible = await open(tester, [email, gap, button('Cancel')]);
+      await expectFails(
+        () => expectScrollsInto(tester, find.text('Submit'), visible),
+        'Found 0 widgets',
+      );
+    });
+
+    testWidgets('types into every field', (tester) async {
+      final typedInto = <String>{};
+      Widget field(String name) => TextField(
+        decoration: InputDecoration(labelText: name),
+        onChanged: (_) => typedInto.add(name),
+      );
+      // Close together, then far apart: typing into a field makes others leave
+      // the list.
+      final names = [for (var i = 0; i < 30; i++) 'field $i'];
+      final visible = await open(tester, [
+        for (final name in names) field(name),
+        gap,
+        field('last'),
+        gap,
+      ]);
+      await checkFields(tester, visible);
+      expect(typedInto, {...names, 'last'});
+    });
+
+    testWidgets('fails on a field below the fold that the keyboard covers', (
+      tester,
+    ) async {
+      final visible = await open(tester, [email, gap, jumpingField]);
+      await expectFails(() => checkFields(tester, visible), 'is at');
+    });
+
+    testWidgets('finds a form whose only field is below the fold', (
+      tester,
+    ) async {
+      final visible = await open(tester, [gap, email]);
+      await checkFields(tester, visible);
+    });
+  });
+
+  testWidgets('a submit button half under the keyboard is reported', (
+    tester,
+  ) async {
+    setViewport(tester, phonePortrait);
+    final visible = raiseSoftKeyboard(tester, 200);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: Stack(
+            children: [
+              Positioned(
+                bottom: 164,
+                height: 100,
+                width: 200,
+                child: button('Submit'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    // The label alone is above the keyboard: FormCase asks for the button.
+    await expectScrollsInto(tester, find.text('Submit'), visible);
+    await expectFails(
+      () => expectScrollsInto(
+        tester,
+        find.widgetWithText(TextButton, 'Submit'),
+        visible,
+      ),
+      'the submit button is at',
+    );
+  });
+
   testWidgets('the title check counts from the safe area', (tester) async {
     tester.view.padding = FakeViewPadding(
       top: 20 * tester.view.devicePixelRatio,
@@ -592,4 +703,29 @@ void main() {
       'Expected',
     );
   });
+}
+
+/// Moves [child] far down once it has focus.
+class _JumpsDown extends StatefulWidget {
+  const _JumpsDown({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_JumpsDown> createState() => _JumpsDownState();
+}
+
+class _JumpsDownState extends State<_JumpsDown> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (focused) => setState(() => _focused = focused),
+    child: Transform.translate(
+      offset: Offset(0, _focused ? 700 : 0),
+      child: widget.child,
+    ),
+  );
 }
