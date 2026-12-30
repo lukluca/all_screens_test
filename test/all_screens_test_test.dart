@@ -2,20 +2,8 @@ import 'package:all_screens_test/all_screens_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'expect_fails.dart';
 import 'fixtures.dart';
-
-/// Expects [check] to fail with a message that contains [message].
-Future<void> expectFails(Future<void> Function() check, String message) =>
-    expectLater(
-      check,
-      throwsA(
-        isA<TestFailure>().having(
-          (e) => e.message,
-          'message',
-          contains(message),
-        ),
-      ),
-    );
 
 List<Finder> texts(List<String> labels) => [
   for (final label in labels) find.text(label),
@@ -27,6 +15,12 @@ void main() {
   group('screens that pass', () {
     testLayout(screens, textField: TextField);
     testLargeText(screens, textField: TextField);
+    testTruncatedText(screens);
+    testTextGrowth(screens);
+    testTapTargets(screens);
+    testScreenReaderNames(screens);
+    testFocusInView(screens);
+    testFocusedFieldContrast(screens, textField: TextField);
     testKeyboardNavigation(
       screens,
       dialog: AlertDialog,
@@ -123,6 +117,93 @@ void main() {
       await expectFails(
         () async => expectMaxWidth(find.byType(SizedBox).first, 200),
         'wide',
+      );
+    });
+  });
+
+  group('truncated text', () {
+    ScreenCase textScreen(Widget child, {double width = 200}) => ScreenCase(
+      'text',
+      (tester) => pumpPage(
+        tester,
+        Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(width: width, child: child),
+        ),
+      ),
+      focusStops: const [],
+    );
+
+    // Ten characters of the test font are 140 wide at 1x, 280 at 2x.
+    const style = TextStyle(fontSize: 14);
+    const oneLine = Text(
+      'abcdefghij',
+      style: style,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+
+    testWidgets('fails on a text cut only when it is larger', (tester) async {
+      await expectFails(
+        () => expectNoNewTruncation(tester, textScreen(oneLine)),
+        'abcdefghij',
+      );
+    });
+
+    testWidgets('fails on a text cut without an ellipsis', (tester) async {
+      await expectFails(
+        () => expectNoNewTruncation(
+          tester,
+          textScreen(const Text('ab cd ef gh', style: style, maxLines: 1)),
+        ),
+        'ab cd ef gh',
+      );
+    });
+
+    testWidgets('fails on the label of an empty field', (tester) async {
+      await expectFails(
+        () => expectNoNewTruncation(
+          tester,
+          textScreen(
+            width: 300,
+            const TextField(
+              decoration: InputDecoration(labelText: 'Repeat password'),
+            ),
+          ),
+        ),
+        'Repeat password',
+      );
+    });
+
+    testWidgets('counts a second copy that is cut only when larger', (
+      tester,
+    ) async {
+      await expectFails(
+        () => expectNoNewTruncation(
+          tester,
+          textScreen(
+            const Column(
+              children: [
+                SizedBox(width: 50, child: oneLine),
+                oneLine,
+              ],
+            ),
+          ),
+        ),
+        'abcdefghij',
+      );
+    });
+
+    testWidgets('accepts a text that is cut at 1x too', (tester) async {
+      final screen = textScreen(oneLine, width: 100);
+      await expectNoNewTruncation(tester, screen);
+      expect(truncatedTexts(tester), ['abcdefghij']);
+    });
+
+    testWidgets('accepts a text that wraps', (tester) async {
+      await expectNoNewTruncation(
+        tester,
+        textScreen(const Text('abc def ghi jkl', style: style)),
       );
     });
   });

@@ -6,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// Registers a test per screen, window and text scale: nothing overflows, and
 /// every focus stop receives a tap (WCAG 1.4.4 Resize Text, 1.4.10 Reflow).
 ///
-/// Text shortened by an ellipsis is not reported. [textField] is the app's
-/// text field widget, such as `TextField`.
+/// Text that is cut is reported by `testTruncatedText`.
+/// [textField] is the app's text field widget, such as `TextField`.
 void testLargeText(
   List<ScreenCase> screens, {
   required Type textField,

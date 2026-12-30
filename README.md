@@ -6,6 +6,12 @@ Runs the same accessibility checks on every screen of a Flutter app, in plain wi
 | --- | --- | --- |
 | `testKeyboardNavigation` | Tab and Shift+Tab walk the declared controls in order with no trap, each one shows its focus, focus stays inside a dialog | 2.1.1, 2.1.2, 2.4.3, 2.4.7 |
 | `testLargeText` | at 1.5x and 2x text nothing overflows and every control receives a tap | 1.4.4, 1.4.10 |
+| `testTruncatedText` | no text is cut at 2x that was whole at 1x | 1.4.4 |
+| `testTextGrowth` | every text grows to 2x with the size the user chose | 1.4.4 |
+| `testFocusedFieldContrast` | the label of a focused field, read-only ones included, has a contrast of 4.5:1 | 1.4.3 |
+| `testTapTargets` | every control is large enough to tap, 48x48 by default | 2.5.8 |
+| `testScreenReaderNames` | every control and text field has a name for a screen reader | 4.1.2 |
+| `testFocusInView` | the focused control is not hidden by a fixed bar, the on-screen keyboard or the edge of the window | 2.4.11 |
 | `testLayout` | the same, from a small landscape phone to a large desktop window | 1.3.4, 1.4.10 |
 | `testSoftKeyboard` | the field being typed into and the submit button stay above the on-screen keyboard | |
 | `testMaxWidth` | no widget of a kind is wider than a limit | |
@@ -43,6 +49,12 @@ Then run the checks on the list:
 void main() {
   testLayout(screens, textField: TextField);
   testLargeText(screens, textField: TextField);
+  testTruncatedText(screens);
+  testTextGrowth(screens);
+  testFocusedFieldContrast(screens, textField: TextField);
+  testTapTargets(screens);
+  testScreenReaderNames(screens);
+  testFocusInView(screens);
   testKeyboardNavigation(
     screens,
     dialog: AlertDialog,
@@ -55,11 +67,15 @@ void main() {
 - **Widget types** are given by the app (`textField`, `dialog`), so the package works with any design system and depends only on Flutter.
 - **Text scale and window** come from the tester. A `MediaQuery` in the app or in `open` that fixes the text scale hides the large-text problems.
 - **Fonts:** load the app's own fonts in `setUpAll`. The default test font is wider than real ones.
+- **Themes:** contrast is read in the theme the screens open with. An app with several themes calls `testFocusedFieldContrast` once per theme, inside a `group`.
 - **One screen only:** every check is also an `expect...` function, such as `expectTabOrder`, for a screen that is already open.
 
 ## Limits
 
-- Text shortened by an ellipsis is not reported.
+- `testTruncatedText` accepts a text that is already cut at 1x, since it may be meant to be. `truncatedTexts` lists every cut text of an open screen.
+- Cut text is found when it exceeds its lines, with or without an ellipsis. Text covered or clipped by a parent widget is not.
 - The Tab order is read as a circle from the first stop. With two stops, a swapped order looks the same.
 - The on-screen keyboard is only the space it takes, not a real keyboard.
+- The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
+- `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do.
 - These checks do not replace a walkthrough on a device with a screen reader.

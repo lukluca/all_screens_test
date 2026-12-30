@@ -46,6 +46,12 @@ const List<TestViewport> softKeyboardViewports = [
   (name: 'smallest phone landscape', size: Size(568, 320), pixelRatio: 2),
 ];
 
+/// The narrow phones where a long text is cut first.
+const List<TestViewport> truncatedTextViewports = [
+  (name: 'smallest phone portrait', size: Size(320, 568), pixelRatio: 2),
+  phonePortrait,
+];
+
 /// Resizes [tester]'s window to [viewport] for the current test.
 void setViewport(WidgetTester tester, TestViewport viewport) {
   tester.view.physicalSize = viewport.size * viewport.pixelRatio;

@@ -1,3 +1,5 @@
+import 'package:all_screens_test/src/viewports.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// One screen, or one dialog, of the app under test.
@@ -27,6 +29,17 @@ class ScreenCase {
   /// Whether this case is a dialog on top of another screen, whose keyboard
   /// focus must stay inside it.
   final bool isModal;
+}
+
+/// Opens [screen] from scratch with the system text scale at [scale].
+Future<void> openAtScale(
+  WidgetTester tester,
+  ScreenCase screen,
+  double scale,
+) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  setTextScale(tester, scale);
+  await screen.open(tester);
 }
 
 /// Looks up a case by its name.

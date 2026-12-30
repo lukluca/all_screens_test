@@ -5,11 +5,17 @@
 /// are the same checks for a screen that is already open.
 library;
 
+export 'src/each_screen.dart';
+export 'src/field_contrast.dart';
+export 'src/focus_in_view.dart';
 export 'src/form_case.dart';
 export 'src/keyboard_navigation.dart';
 export 'src/large_text.dart';
 export 'src/layout.dart';
 export 'src/screen_case.dart';
+export 'src/semantics_checks.dart';
 export 'src/soft_keyboard.dart';
+export 'src/text_growth.dart';
 export 'src/title_position.dart';
+export 'src/truncated_text.dart';
 export 'src/viewports.dart';
