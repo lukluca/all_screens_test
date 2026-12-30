@@ -4,6 +4,7 @@ import 'package:all_screens_test/src/each_screen.dart';
 import 'package:all_screens_test/src/paragraphs.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/viewports.dart';
+import 'package:all_screens_test/src/widget_types.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,25 +14,40 @@ import 'package:flutter_test/flutter_test.dart';
 /// The texts in [mayDisappear] may be missing at [scale], such as a label with
 /// a shorter version. Each one is a whole text, as shown at 1x.
 ///
+/// The texts inside a widget whose type is one of [mayStopGrowing] may grow
+/// less than that, or not at all, but not disappear. Material limits the title
+/// of an `AppBar` and the labels of a `NavigationBar`: an app that accepts it
+/// gives `{AppBar, NavigationBar}`. Types are matched exactly, not by a
+/// supertype.
+///
 /// Each test opens the screen at 1x and at [scale], and once more at 1x when a
 /// text is missing.
 void testTextGrowth(
   List<ScreenCase> screens, {
   double scale = 2,
   Set<String> mayDisappear = const {},
+  Set<Type> mayStopGrowing = const {},
   List<TestViewport> viewports = const [phonePortrait],
 }) => testEachScreen(
   screens,
   'has no text that ignores the ${scale}x size or disappears',
   viewports: viewports,
   open: false,
-  check: (tester, screen) =>
-      expectTextGrows(tester, screen, scale: scale, mayDisappear: mayDisappear),
+  check: (tester, screen) => expectTextGrows(
+    tester,
+    screen,
+    scale: scale,
+    mayDisappear: mayDisappear,
+    mayStopGrowing: mayStopGrowing,
+  ),
 );
 
 /// Opens [screen] at 1x and at [scale], and expects every text at 1x to be
 /// there at [scale] too, [scale] times larger, scrolling through the page to
 /// reach them all.
+///
+/// The texts inside a widget whose type is one of [mayStopGrowing] must be
+/// there at [scale], but may be of any size.
 ///
 /// These may be missing at [scale]:
 /// - the texts in [mayDisappear], each a whole text as shown at 1x;
@@ -44,29 +60,31 @@ Future<void> expectTextGrows(
   ScreenCase screen, {
   double scale = 2,
   Set<String> mayDisappear = const {},
+  Set<Type> mayStopGrowing = const {},
 }) async {
   await openAtScale(tester, screen, 1);
-  final (sizes: before, whole: _) = await _fontSizes(tester);
+  final before = await _readTexts(tester, mayStopGrowing);
   await openAtScale(tester, screen, scale);
-  final (sizes: after, :whole) = await _fontSizes(tester);
+  final after = await _readTexts(tester, mayStopGrowing);
 
   var missing = <String>{};
-  if (whole) {
-    missing = before.keys.toSet()
-      ..removeAll(after.keys)
+  if (after.whole) {
+    missing = before.texts.toSet()
+      ..removeAll(after.texts)
       ..removeAll(mayDisappear);
   }
   if (missing.isNotEmpty) {
     await openAtScale(tester, screen, 1);
-    final (sizes: again, whole: _) = await _fontSizes(tester);
-    missing.retainAll(again.keys);
+    final again = await _readTexts(tester, mayStopGrowing);
+    missing.retainAll(again.texts);
   }
 
   final stuck = [
-    for (final MapEntry(key: text, value: sizes) in before.entries)
-      for (var i = 0; i < min(sizes.length, after[text]?.length ?? 0); i++)
-        if (after[text]![i] < sizes[i] * scale * 0.99)
-          _growth(text, sizes[i], after[text]![i], scale),
+    for (final MapEntry(key: text, value: sizes) in before.sizes.entries)
+      if (after.sizes[text] case final larger?)
+        for (var i = 0; i < min(sizes.length, larger.length); i++)
+          if (larger[i] < sizes[i] * scale * 0.99)
+            _growth(text, sizes[i], larger[i], scale),
   ];
   final gone = [for (final text in missing) '"$text": missing at ${scale}x'];
   expect(
@@ -80,22 +98,30 @@ String _growth(String text, double before, double after, double scale) =>
     '"$text": ${before.toStringAsFixed(1)} at 1x, '
     '${after.toStringAsFixed(1)} at ${scale}x';
 
-/// The drawn font sizes of each text on the page, smallest first, and whether
-/// the whole page was read.
-Future<({Map<String, List<double>> sizes, bool whole})> _fontSizes(
-  WidgetTester tester,
-) async {
+/// Every text on the page, the drawn font sizes of each one that is not inside
+/// a widget of type [mayStopGrowing], smallest first, and whether the whole
+/// page was read.
+Future<({Set<String> texts, Map<String, List<double>> sizes, bool whole})>
+_readTexts(WidgetTester tester, Set<Type> mayStopGrowing) async {
+  final texts = <String>{};
   final sizes = <String, List<double>>{};
-  final whole = await readParagraphs(tester, visibleParagraphs, (paragraph) {
+  final whole = await readParagraphs(tester, visibleParagraphs, (
+    element,
+    paragraph,
+  ) {
     final text = paragraph.text.toPlainText();
-    if (text.trim().isNotEmpty) {
+    if (text.trim().isEmpty) {
+      return;
+    }
+    texts.add(text);
+    if (!isInsideType(element, mayStopGrowing)) {
       sizes.putIfAbsent(text, () => []).add(_fontSize(paragraph));
     }
   });
   for (final list in sizes.values) {
     list.sort();
   }
-  return (sizes: sizes, whole: whole);
+  return (texts: texts, sizes: sizes, whole: whole);
 }
 
 /// The font size on screen, after the text scale and the parent transforms.

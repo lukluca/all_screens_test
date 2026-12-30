@@ -1,4 +1,5 @@
 import 'package:all_screens_test/src/scroll_through.dart';
+import 'package:all_screens_test/src/widget_types.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// One inside another counts as a part of it: with
 /// `{TextFormField, TextField}`, a `TextFormField` is found once.
 Finder findTextFields(Set<Type> types) => find.byElementPredicate(
-  (element) => _isOneOf(element, types) && !_isInside(element, types),
+  (element) => _isOneOf(element, types) && !isInsideType(element, types),
   description: 'text field of type ${types.join(' or ')}',
 );
 
@@ -25,7 +26,7 @@ Future<void> expectNoOtherTextFields(
 }) => scrollThrough(tester, () async {
   for (final element in find.byType(EditableText).evaluate()) {
     if (_isOneOf(element, types) ||
-        _isInside(element, types) ||
+        isInsideType(element, types) ||
         (!readOnly && (element.widget as EditableText).readOnly)) {
       continue;
     }
@@ -39,15 +40,6 @@ Future<void> expectNoOtherTextFields(
 
 bool _isOneOf(Element element, Set<Type> types) =>
     types.contains(element.widget.runtimeType);
-
-bool _isInside(Element element, Set<Type> types) {
-  var inside = false;
-  element.visitAncestorElements((ancestor) {
-    inside = _isOneOf(ancestor, types);
-    return !inside;
-  });
-  return inside;
-}
 
 /// The types of the nearest widgets with a state around [element], where a
 /// text field is, without the private ones.

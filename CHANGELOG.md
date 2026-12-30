@@ -17,7 +17,8 @@ function runs one check on all of them:
 - `testTruncatedText` and `testTextGrowth`: larger text is not cut, and grows as
   drawn on screen, even inside a parent that shrinks it, such as a `FittedBox`.
   A text that disappears at the larger size is reported, unless it is listed in
-  `mayDisappear`.
+  `mayDisappear`. The texts inside the widgets in `mayStopGrowing`, such as
+  `{AppBar, NavigationBar}`, may grow less: Material limits them.
 - `testFocusedFieldContrast`: the label and the value of a focused field are
   readable.
 - `testTapTargets` and `testScreenReaderNames`: every control is large enough
