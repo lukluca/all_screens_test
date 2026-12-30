@@ -19,6 +19,11 @@ class ScreenCase {
   ///
   /// It must follow the tester's window size, view insets and
   /// `platformDispatcher.textScaleFactor`, which the checks set before it runs.
+  ///
+  /// It must be repeatable: `testTextGrowth` and `testTruncatedText` call it
+  /// twice in one test and compare the two results. The widget tree is emptied
+  /// in between, but state kept outside it, such as a global store, a router or
+  /// a controller created once, carries over. Create or reset that state here.
   final Future<void> Function(WidgetTester tester) open;
 
   /// The controls a keyboard user reaches with Tab, in the order they must be
