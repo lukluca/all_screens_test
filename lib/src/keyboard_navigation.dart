@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/services.dart';
@@ -111,8 +113,7 @@ Future<void> focusStop(
   int stop,
 ) async {
   for (var i = 0; i < stops.length + 1; i++) {
-    await pressTab(tester);
-    if (focusedStop(tester, stops) == stop) {
+    if (await _tabToStop(tester, stops) == stop) {
       return;
     }
   }
@@ -120,45 +121,164 @@ Future<void> focusStop(
 }
 
 /// Expects Tab to walk [stops] in order, and to start again after the last.
+/// With no [stops], expects Tab to reach no control.
 ///
 /// The walk is read from the first stop on, wherever focus is at the start.
 /// With two stops, a swapped order is the same circle and is not reported.
+///
+/// A lazy list, such as a `ListView`, must be at its start. Once its first
+/// items are no longer built, Tab may start again from the first one that is.
 Future<void> expectTabOrder(WidgetTester tester, List<Finder> stops) async {
+  if (stops.isEmpty) {
+    await _expectNoControl(tester);
+    return;
+  }
+  final controls = _StopControls();
   final visited = <int>[];
+  final missing = <Set<int>>[];
   for (var i = 0; i < stops.length * 2 + 2; i++) {
-    await pressTab(tester);
-    final stop = focusedStop(tester, stops);
-    expect(stop, isNotNull, reason: 'Tab $i landed on an unknown control');
-    visited.add(stop!);
+    missing.add(_missingStops(stops));
+    final stop = await _tabToStop(tester, stops);
+    expect(
+      stop,
+      isNotNull,
+      reason: 'Tab $i landed on an unknown control: $_focus',
+    );
+    controls.add(stop!);
+    visited.add(stop);
   }
 
   final all = [for (var i = 0; i < stops.length; i++) i];
   expect(visited.toSet(), all.toSet());
-  final lap = visited.skip(visited.indexOf(0)).take(stops.length * 2).toList();
-  expect(lap, [...all, ...all].take(lap.length).toList());
+  final start = visited.indexOf(0);
+  final lap = visited.skip(start).take(stops.length).toList();
+  expect(lap, all.take(lap.length).toList());
+  final end = min(start + stops.length * 2, visited.length);
+  for (var i = start + stops.length; i < end; i++) {
+    expect(
+      visited[i],
+      _nextStop(visited[i - 1], 1, stops.length, visited[i], missing[i]),
+      reason: 'Tab $i did not step to the next stop',
+    );
+  }
 }
 
 /// Expects Shift+Tab to walk [stops] backwards, and to start again from the
-/// last after the first.
+/// last after the first. With no [stops], expects it to reach no control.
+///
+/// When some of [stops] are not built yet, as in a lazy list, Tab first walks
+/// to the last one.
 Future<void> expectReverseTabOrder(
   WidgetTester tester,
   List<Finder> stops,
 ) async {
+  if (stops.isEmpty) {
+    await _expectNoControl(tester, shift: true);
+    return;
+  }
+  final controls = _StopControls();
   final visited = <int>[];
-  for (var i = 0; i < stops.length + 1; i++) {
-    await pressTab(tester, shift: true);
-    final stop = focusedStop(tester, stops);
-    expect(stop, isNotNull, reason: 'Shift+Tab $i left the screen');
-    visited.add(stop!);
+  final missing = <Set<int>>[];
+  if (_missingStops(stops).isNotEmpty) {
+    await focusStop(tester, stops, stops.length - 1);
+    controls.add(stops.length - 1);
+    visited.add(stops.length - 1);
+    missing.add(const {});
+  }
+  while (visited.length < stops.length + 1) {
+    final i = visited.length;
+    missing.add(_missingStops(stops));
+    final stop = await _tabToStop(tester, stops, shift: true);
+    expect(stop, isNotNull, reason: 'Shift+Tab $i left the screen: $_focus');
+    controls.add(stop!);
+    visited.add(stop);
   }
 
   expect(visited.toSet(), {for (var i = 0; i < stops.length; i++) i});
   for (var i = 1; i < visited.length; i++) {
+    // Only the step back to the end may skip stops that are not built.
+    final skippable = i == stops.length ? missing[i] : const <int>{};
     expect(
       visited[i],
-      (visited[i - 1] - 1 + stops.length) % stops.length,
+      _nextStop(visited[i - 1], -1, stops.length, visited[i], skippable),
       reason: 'Shift+Tab did not step to the previous stop',
     );
+  }
+}
+
+FocusNode? get _focus => FocusManager.instance.primaryFocus;
+
+/// Whether focus is on a control, and not on a whole route or on a node that
+/// Tab skips.
+bool get _isOnControl {
+  final focus = _focus;
+  return focus != null && focus is! FocusScopeNode && !focus.skipTraversal;
+}
+
+Future<void> _expectNoControl(WidgetTester tester, {bool shift = false}) async {
+  await pressTab(tester, shift: shift);
+  expect(
+    _isOnControl,
+    isFalse,
+    reason:
+        '${shift ? 'Shift+Tab' : 'Tab'} reached a control on a screen with '
+        'no focus stops: $_focus',
+  );
+}
+
+/// Presses Tab and returns the stop that has focus.
+///
+/// A lazy list can give focus to an item outside its viewport, which finders
+/// skip: the item is then scrolled into view.
+Future<int?> _tabToStop(
+  WidgetTester tester,
+  List<Finder> stops, {
+  bool shift = false,
+}) async {
+  await pressTab(tester, shift: shift);
+  final stop = focusedStop(tester, stops);
+  if (stop != null || !_isOnControl) {
+    return stop;
+  }
+  await Scrollable.ensureVisible(_focus!.context!);
+  await tester.pump();
+  return focusedStop(tester, stops);
+}
+
+/// The stops with no widget on the screen, such as the items of a lazy list
+/// far from its viewport.
+Set<int> _missingStops(List<Finder> stops) => {
+  for (var i = 0; i < stops.length; i++)
+    if (stops[i].evaluate().isEmpty) i,
+};
+
+/// The stop that must follow [from] in the direction of [step], out of
+/// [count]. The [missing] ones on the way to [reached] are skipped.
+int _nextStop(int from, int step, int count, int reached, Set<int> missing) {
+  var next = (from + step) % count;
+  while (next != reached && next != from && missing.contains(next)) {
+    next = (next + step) % count;
+  }
+  return next;
+}
+
+/// The control that took focus on each stop.
+class _StopControls {
+  final _nodes = <int, FocusNode>{};
+
+  /// Records the focused control as the one of [stop], and fails when another
+  /// control on the screen already is: one of the two is not declared.
+  void add(int stop) {
+    final focus = _focus!;
+    final known = _nodes[stop];
+    // A lazy list disposes an item and builds it again with a new node.
+    if (known != null && known != focus && (known.context?.mounted ?? false)) {
+      fail(
+        'Two controls take focus on stop $stop, so one is an undeclared '
+        'control: $known and $focus',
+      );
+    }
+    _nodes[stop] = focus;
   }
 }
 
@@ -177,6 +297,7 @@ Future<void> expectFocusShown(
 }
 
 /// Presses Tab [presses] times, and expects focus to stay inside a [dialog].
+/// A dialog with no control to focus passes.
 Future<void> expectFocusStaysIn(
   WidgetTester tester,
   Type dialog, {
@@ -184,6 +305,9 @@ Future<void> expectFocusStaysIn(
 }) async {
   for (var i = 0; i < presses; i++) {
     await pressTab(tester);
+    if (!_isOnControl) {
+      continue;
+    }
     final focused = find.byElementPredicate(
       (element) => element == FocusManager.instance.primaryFocus!.context,
     );

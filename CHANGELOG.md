@@ -1,3 +1,10 @@
+## Unreleased
+
+- Keyboard navigation accepts a screen with no focus stops, and fails when Tab
+  reaches a control on it.
+- Keyboard navigation supports lazy lists, such as a `ListView`.
+- Keyboard navigation reports an undeclared control around a declared stop.
+
 ## 0.1.0
 
 - First version: keyboard navigation, focus in view, large text, truncated

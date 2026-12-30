@@ -234,6 +234,28 @@ void main() {
       );
     });
 
+    testWidgets('an undeclared control around the only stop', (tester) async {
+      await pumpPage(
+        tester,
+        InkWell(
+          onTap: () {},
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: button('One'),
+          ),
+        ),
+      );
+      final stops = texts(['One']);
+      await expectFails(
+        () => expectTabOrder(tester, stops),
+        'undeclared control',
+      );
+      await expectFails(
+        () => expectReverseTabOrder(tester, stops),
+        'undeclared control',
+      );
+    });
+
     testWidgets('a stop Tab does not reach', (tester) async {
       await pumpPage(
         tester,
@@ -262,6 +284,111 @@ void main() {
       await expectFails(
         () => expectFocusStaysIn(tester, AlertDialog),
         'outside the dialog',
+      );
+    });
+  });
+
+  group('a screen with no focus stops', () {
+    testKeyboardNavigation(
+      [
+        ScreenCase(
+          'splash',
+          (tester) => pumpPage(tester, const Text('Splash')),
+          focusStops: const [],
+        ),
+        ScreenCase('loading dialog', isModal: true, (tester) async {
+          await dialogScreen.open(tester);
+          await tester.tap(find.text('No'));
+          await tester.pumpAndSettle();
+          showDialog<void>(
+            context: tester.element(find.text('Open')),
+            builder: (_) => const AlertDialog(title: Text('Loading')),
+          );
+          await tester.pumpAndSettle();
+        }, focusStops: const []),
+      ],
+      dialog: AlertDialog,
+      showsFocus: (_) => true,
+    );
+
+    testWidgets('fails when Tab reaches a control', (tester) async {
+      await pumpPage(tester, button('One'));
+      await expectFails(() => expectTabOrder(tester, []), 'Tab reached');
+      await expectFails(
+        () => expectReverseTabOrder(tester, []),
+        'Shift+Tab reached',
+      );
+    });
+  });
+
+  group('a lazy list', () {
+    List<String> items(int count) => [
+      for (var i = 0; i < count; i++) 'Item $i',
+    ];
+    Widget list(int count) => ListView.builder(
+      itemCount: count,
+      itemBuilder: (_, i) => button('Item $i'),
+    );
+
+    testKeyboardNavigation(
+      [
+        for (final count in [20, 60])
+          ScreenCase(
+            '$count items',
+            (tester) => pumpPage(tester, list(count)),
+            focusStops: [
+              for (final item in items(count)) () => find.text(item),
+            ],
+          ),
+        ScreenCase(
+          '60 items between two buttons',
+          (tester) => pumpPage(
+            tester,
+            Column(
+              children: [
+                button('Top'),
+                // Without a group, Flutter mixes the items scrolled out of view
+                // with the button above them.
+                Expanded(child: FocusTraversalGroup(child: list(60))),
+                button('Bottom'),
+              ],
+            ),
+          ),
+          focusStops: [
+            for (final label in ['Top', ...items(60), 'Bottom'])
+              () => find.text(label),
+          ],
+        ),
+      ],
+      dialog: AlertDialog,
+      showsFocus: (_) => true,
+    );
+
+    testWidgets('fails on an item that is not declared', (tester) async {
+      final stops = texts(items(60)..removeAt(40));
+      await pumpPage(tester, list(60));
+      await expectFails(() => expectTabOrder(tester, stops), 'unknown control');
+      await pumpPage(tester, const SizedBox());
+      await pumpPage(tester, list(60));
+      await expectFails(
+        () => expectReverseTabOrder(tester, stops),
+        'left the screen',
+      );
+    });
+
+    testWidgets('fails on items in another order', (tester) async {
+      final labels = items(60);
+      labels.insert(40, labels.removeAt(41));
+      await pumpPage(tester, list(60));
+      await expectFails(
+        () => expectTabOrder(tester, texts(labels)),
+        'Expected',
+      );
+      await pumpPage(tester, const SizedBox());
+      await pumpPage(tester, list(60));
+      await expectFails(
+        () => expectReverseTabOrder(tester, texts(labels)),
+        'previous stop',
       );
     });
   });
