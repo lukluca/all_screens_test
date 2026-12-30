@@ -15,6 +15,10 @@
   reaches a control on it.
 - Keyboard navigation supports lazy lists, such as a `ListView`.
 - Keyboard navigation reports an undeclared control around a declared stop.
+- `testSoftKeyboard` reaches the fields and the submit button below the fold of
+  a `ListView`.
+- The docs of `FormCase` ask for a finder of the whole submit button: with one
+  of its label, a button half under the keyboard passes.
 
 ## 0.1.0
 
