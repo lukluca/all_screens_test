@@ -127,6 +127,36 @@ void main() {
       );
     });
 
+    testWidgets('fails on a text shrunk back by a parent', (tester) async {
+      await expectFails(
+        () => expectTextGrows(
+          tester,
+          _screen(
+            const SizedBox(
+              width: 70,
+              height: 14,
+              child: FittedBox(child: Text('Hello')),
+            ),
+          ),
+        ),
+        '"Hello": 9.8 at 1x, 9.8 at 2.0x',
+      );
+    });
+
+    testWidgets('accepts a floating label', (tester) async {
+      await expectTextGrows(
+        tester,
+        _screen(
+          const TextField(
+            decoration: InputDecoration(
+              labelText: 'Email',
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+            ),
+          ),
+        ),
+      );
+    });
+
     testWidgets('reads the size of a nested span, and leaves icons out', (
       tester,
     ) async {

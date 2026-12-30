@@ -42,10 +42,14 @@ Future<void> expectTextGrows(
     for (final MapEntry(key: text, value: sizes) in before.entries)
       for (var i = 0; i < min(sizes.length, after[text]?.length ?? 0); i++)
         if (after[text]![i] < sizes[i] * scale * 0.99)
-          '"$text": ${sizes[i]} at 1x, ${after[text]![i]} at ${scale}x',
+          _growth(text, sizes[i], after[text]![i], scale),
   ];
   expect(stuck, isEmpty, reason: 'texts that do not grow to ${scale}x');
 }
+
+String _growth(String text, double before, double after, double scale) =>
+    '"$text": ${before.toStringAsFixed(1)} at 1x, '
+    '${after.toStringAsFixed(1)} at ${scale}x';
 
 /// The drawn font sizes of each text on screen, smallest first.
 Map<String, List<double>> _fontSizes() {
@@ -63,11 +67,23 @@ Map<String, List<double>> _fontSizes() {
   return sizes;
 }
 
+/// The font size on screen, after the text scale and the parent transforms.
 double _fontSize(RenderParagraph paragraph) {
   double? size;
   paragraph.text.visitChildren((span) {
     size ??= span.style?.fontSize;
     return size == null;
   });
-  return paragraph.textScaler.scale(size ?? kDefaultFontSize);
+  return paragraph.textScaler.scale(size ?? kDefaultFontSize) *
+      _drawnScale(paragraph);
+}
+
+/// How much the parents of [paragraph], such as a `FittedBox`, scale it. When
+/// width and height are scaled differently, the smaller of the two.
+double _drawnScale(RenderParagraph paragraph) {
+  final transform = paragraph.getTransformTo(null);
+  return min(
+    transform.getColumn(0).xyz.length,
+    transform.getColumn(1).xyz.length,
+  );
 }
