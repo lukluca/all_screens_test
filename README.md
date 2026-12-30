@@ -8,7 +8,7 @@ Runs the same accessibility checks on every screen of a Flutter app, in plain wi
 | `testLargeText` | at 1.5x and 2x text nothing overflows and every control receives a tap | 1.4.4, 1.4.10 |
 | `testTruncatedText` | no text is cut at 2x that was whole at 1x | 1.4.4 |
 | `testTextGrowth` | every text grows to 2x with the size the user chose | 1.4.4 |
-| `testFocusedFieldContrast` | the label of a focused field, read-only ones included, has a contrast of 4.5:1 | 1.4.3 |
+| `testFocusedFieldContrast` | the label and the value of a focused field, read-only ones included, have a contrast of 4.5:1 | 1.4.3 |
 | `testTapTargets` | every control is large enough to tap, 48x48 by default | 2.5.8 |
 | `testScreenReaderNames` | every control and text field has a name for a screen reader | 4.1.2 |
 | `testFocusInView` | the focused control is not hidden by a fixed bar, the on-screen keyboard or the edge of the window | 2.4.11 |
@@ -77,5 +77,6 @@ void main() {
 - The Tab order is read as a circle from the first stop. With two stops, a swapped order looks the same.
 - The on-screen keyboard is only the space it takes, not a real keyboard.
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
+- The value of a field is checked only if the screen opens with it filled.
 - `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do.
 - These checks do not replace a walkthrough on a device with a screen reader.

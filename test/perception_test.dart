@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:all_screens_test/all_screens_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +13,19 @@ ScreenCase _screen(Widget body) => ScreenCase(
   (tester) => pumpPage(tester, body),
   focusStops: const [],
 );
+
+/// Loads the Roboto that comes with Flutter. The default test font draws solid
+/// squares, which hide what happens around thin letters.
+Future<void> _loadRoboto() async {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  final file = File(
+    '$root/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
+  );
+  final bytes = await file.readAsBytes();
+  final loader = FontLoader('Roboto')
+    ..addFont(Future.syncValue(ByteData.sublistView(bytes)));
+  await loader.load();
+}
 
 void main() {
   group('contrast', () {
@@ -39,6 +55,82 @@ void main() {
 
     testWidgets('is 1 when nothing is drawn', (tester) async {
       expect(await contrastOf(tester, Colors.white), 1);
+    });
+
+    testWidgets('is the same for a text flush with the edge of the window', (
+      tester,
+    ) async {
+      await tester.runAsync(_loadRoboto);
+      for (final padding in [20.0, 0.0]) {
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: ColoredBox(
+              color: Colors.white,
+              child: Padding(
+                padding: EdgeInsets.all(padding),
+                child: const Align(
+                  alignment: Alignment.topLeft,
+                  child: Text(
+                    'Hello',
+                    style: TextStyle(
+                      color: Color(0xFFBBBBBB),
+                      fontFamily: 'Roboto',
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(
+          await renderedContrast(
+            tester,
+            tester.renderObject(find.text('Hello')),
+          ),
+          closeTo(1.92, 0.01),
+          reason: 'with a padding of $padding',
+        );
+      }
+    });
+
+    testWidgets('does not count transparent pixels as black', (tester) async {
+      await tester.runAsync(_loadRoboto);
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: Text(
+              'Hello',
+              style: TextStyle(color: Color(0xFFBBBBBB), fontFamily: 'Roboto'),
+            ),
+          ),
+        ),
+      );
+      expect(
+        await renderedContrast(tester, tester.renderObject(find.text('Hello'))),
+        1,
+      );
+    });
+
+    testWidgets('is 1 for a text outside the window', (tester) async {
+      await pumpPage(
+        tester,
+        const Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: -500,
+              child: Text('Hello', style: TextStyle(color: grey)),
+            ),
+          ],
+        ),
+      );
+      expect(
+        await renderedContrast(tester, tester.renderObject(find.text('Hello'))),
+        1,
+      );
     });
 
     Widget field({bool enabled = true, double opacity = 1}) => Container(
@@ -91,6 +183,126 @@ void main() {
     testWidgets('skips a field that cannot take focus', (tester) async {
       await pumpPage(tester, field(enabled: false, opacity: 0.3));
       await expectFocusedFieldContrast(tester, find.byType(TextField));
+    });
+  });
+
+  group('contrast of a value', () {
+    Future<TextEditingController> openValue(
+      WidgetTester tester,
+      Color color, {
+      String value = 'Hello',
+      bool obscureText = false,
+    }) async {
+      final controller = TextEditingController(text: value);
+      addTearDown(controller.dispose);
+      await pumpPage(
+        tester,
+        ColoredBox(
+          color: Colors.white,
+          child: TextField(
+            controller: controller,
+            obscureText: obscureText,
+            style: TextStyle(color: color),
+          ),
+        ),
+      );
+      return controller;
+    }
+
+    Future<void> check(WidgetTester tester) =>
+        expectFocusedFieldContrast(tester, find.byType(TextField));
+
+    testWidgets('fails on an unreadable value', (tester) async {
+      await openValue(tester, const Color(0xFFEEEEEE));
+      await expectFails(
+        () => check(tester),
+        'the contrast of "Hello" in the focused field 0',
+      );
+    });
+
+    testWidgets('accepts a readable value', (tester) async {
+      await openValue(tester, Colors.black);
+      await check(tester);
+    });
+
+    testWidgets('does not read the cursor or the underline as the text', (
+      tester,
+    ) async {
+      await tester.runAsync(_loadRoboto);
+      final controller = TextEditingController(text: '.');
+      addTearDown(controller.dispose);
+      await pumpPage(
+        tester,
+        ColoredBox(
+          color: Colors.white,
+          child: TextField(
+            controller: controller,
+            cursorColor: Colors.black,
+            style: const TextStyle(
+              color: Color(0xFFEEEEEE),
+              fontFamily: 'Roboto',
+            ),
+          ),
+        ),
+      );
+      await expectFails(() => check(tester), 'the contrast of "."');
+    });
+
+    testWidgets('does not read the selection, and leaves it as it was', (
+      tester,
+    ) async {
+      await tester.runAsync(_loadRoboto);
+      final controller = TextEditingController(text: 'i');
+      addTearDown(controller.dispose);
+      await pumpPage(
+        tester,
+        ColoredBox(
+          color: Colors.white,
+          child: TextField(
+            controller: controller,
+            style: const TextStyle(color: Colors.black, fontFamily: 'Roboto'),
+          ),
+        ),
+      );
+      const selection = TextSelection(baseOffset: 0, extentOffset: 1);
+      await tester.showKeyboard(find.byType(TextField));
+      controller.selection = selection;
+      await tester.pumpAndSettle();
+      final editable = tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .renderEditable;
+      final (color, cursor) = (editable.selectionColor, editable.showCursor);
+      expect(color, isNotNull);
+
+      await check(tester);
+
+      expect(controller.selection, selection);
+      expect(editable.selectionColor, color);
+      expect(editable.showCursor, same(cursor));
+    });
+
+    testWidgets('names an obscured value by its dots', (tester) async {
+      await openValue(tester, const Color(0xFFEEEEEE), obscureText: true);
+      await expectFails(() => check(tester), 'the contrast of "•••••"');
+    });
+
+    testWidgets('reads the visible part of a long value', (tester) async {
+      final controller = await openValue(
+        tester,
+        Colors.black,
+        value: 'Hello ' * 50,
+      );
+      await tester.showKeyboard(find.byType(TextField));
+      controller.selection = TextSelection.collapsed(
+        offset: controller.text.length,
+      );
+      await tester.pumpAndSettle();
+      await check(tester);
+    });
+
+    testWidgets('skips an empty field', (tester) async {
+      await openValue(tester, const Color(0xFFEEEEEE), value: '');
+      await check(tester);
     });
   });
 
