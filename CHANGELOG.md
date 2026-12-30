@@ -7,7 +7,9 @@ function runs one check on all of them:
   order, with no trap and no undeclared control, and each one shows its focus.
   A screen with no controls is supported. Focus shows when it changes the pixels
   of a control, or as the app asks with `showsFocus`. An animation near the
-  control, such as a progress indicator, does not count.
+  control, such as a progress indicator, does not count. Focus stays inside a
+  modal case, which names the widget that contains it, such as
+  `modal: AlertDialog` or `modal: BottomSheet`.
 - `testFocusInView`: the focused control is not hidden.
 - `testLayout` and `testLargeText`: nothing overflows and every declared control
   receives a tap, in windows from 320 px wide, as WCAG 1.4.10 asks, to a large
