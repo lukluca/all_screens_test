@@ -1,4 +1,5 @@
 import 'package:all_screens_test/src/screen_case.dart';
+import 'package:all_screens_test/src/scroll_through.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,7 +26,8 @@ void testFoundSomewhere(
 }
 
 /// Opens [screens] in each of [viewports] until [finder] matches, and fails
-/// when it matches on none of them.
+/// when it matches on none of them. A screen with no match as it opens is
+/// scrolled through.
 Future<void> expectFoundSomewhere(
   WidgetTester tester,
   List<ScreenCase> screens, {
@@ -38,7 +40,12 @@ Future<void> expectFoundSomewhere(
     setViewport(tester, viewport);
     for (final screen in screens) {
       await openAtScale(tester, screen, 1);
-      if (finder().evaluate().isNotEmpty) {
+      bool matches() => finder().evaluate().isNotEmpty;
+      var found = matches();
+      if (!found) {
+        await scrollThrough(tester, () async => found = found || matches());
+      }
+      if (found) {
         return;
       }
     }
