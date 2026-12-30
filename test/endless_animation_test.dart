@@ -63,7 +63,7 @@ void main() {
         typedText: 'typed text',
       );
       await check(visible);
-      await expectFails(() => check(Rect.zero), 'field 0 is at');
+      await expectFails(() => check(Rect.zero), 'field 0');
     });
 
     testWidgets('the submit button check passes, and still fails on a covered '

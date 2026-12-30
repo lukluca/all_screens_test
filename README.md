@@ -115,6 +115,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - The on-screen keyboard is only the space it takes, not a real keyboard.
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
 - Without `showsFocus`, a change that is hard to see counts as a visible focus.
+- Of a text field taller than the room between the keyboard and a fixed bar, `testSoftKeyboard` checks only the line being typed into. A bar pinned inside the scrolling area, such as a `SliverAppBar`, is not taken off that room.
 - Without `showsFocus`, what an animation changes within 24 pixels of the control is left out, if it repeats within about 3 seconds. One that takes longer, or that a timer drives with no frame scheduled in between, can still count as a visible focus. A focus drawn only where the animation is fails, and needs `showsFocus`.
 - The value of a field is checked only if the screen opens with it filled.
 - `testLayout` and `testLargeText` do not report a text field of a type that is not in `textFields`: they use the types only to go from a label to its whole field.

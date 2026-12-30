@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:all_screens_test/src/form_case.dart';
 import 'package:all_screens_test/src/scroll_through.dart';
 import 'package:all_screens_test/src/settle.dart';
@@ -14,6 +16,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// [textFields] are the types of the app's text fields, such as `{TextField}`,
 /// and [typedText] what is typed into each one. A field of another type fails,
 /// unless it is read-only.
+///
+/// The whole field must be above the keyboard, its helper text included. When
+/// it is taller than the room left there, as on a small phone on its side, only
+/// the line being typed into, where the cursor is, must be visible. The room is
+/// what the keyboard leaves of the scrolling area the field is in, so a fixed
+/// app bar takes some of it.
 void testSoftKeyboard(
   List<FormCase> forms, {
   required Set<Type> textFields,
@@ -68,6 +76,9 @@ Rect raiseSoftKeyboard(WidgetTester tester, double height) {
 /// Types [typedText] into each of [fields], scrolling through the page to reach
 /// them all, and expects the field to stay inside [visible] while it is typed
 /// into.
+///
+/// Of a field taller than the room left, only the line with the cursor must be
+/// visible: see [testSoftKeyboard].
 Future<void> expectFieldsAbove(
   WidgetTester tester,
   Finder fields,
@@ -106,14 +117,82 @@ Future<void> _expectFieldAbove(
   final widget = tester.widget(field);
   await tester.ensureVisible(field);
   await settle(tester);
-  await tester.tap(field);
+  await _tapField(tester, field, visible);
   await settle(tester);
   await tester.enterText(field, typedText);
   await settle(tester);
 
   expect(tester.takeException(), isNull);
-  _expectInside(tester.getRect(field), visible, what, widget);
+  final rect = tester.getRect(field);
+  final room = _roomAround(tester.element(field), visible);
+  if (rect.height <= room.height) {
+    _expectInside(rect, visible, what, widget);
+  } else {
+    _expectInside(
+      _cursorRect(tester, field),
+      room.area,
+      'the cursor of $what, which is taller than the room left,',
+      widget,
+    );
+  }
 }
+
+/// Taps [field], or the part of it that is shown when it is taller than the
+/// room left: its centre can then be under the keyboard or another control.
+Future<void> _tapField(WidgetTester tester, Finder field, Rect visible) {
+  final rect = tester.getRect(field);
+  final room = _roomAround(tester.element(field), visible);
+  final shown = rect.intersect(room.area);
+  return rect.height <= room.height || shown.isEmpty
+      ? tester.tap(field)
+      : tester.tapAt(shown.center);
+}
+
+/// The part of [visible] that the scrolling areas around [field] leave to it,
+/// and the height a field can have there and still be shown whole.
+///
+/// An area inside another one can be partly scrolled out of view: its whole
+/// height counts, as the outer one can show it all.
+({Rect area, double height}) _roomAround(Element field, Rect visible) {
+  var area = visible;
+  var height = visible.height;
+  var scrollable = field.findAncestorStateOfType<ScrollableState>();
+  while (scrollable != null) {
+    final rect = _globalRect(
+      scrollable.context.findRenderObject()! as RenderBox,
+    );
+    final outer = scrollable.context.findAncestorStateOfType<ScrollableState>();
+    final shown = outer == null ? rect.intersect(visible) : rect;
+    height = min(height, shown.height);
+    area = area.intersect(rect);
+    scrollable = outer;
+  }
+  return (area: area, height: height);
+}
+
+/// Where the cursor is in [field]: as high as the line being typed into.
+Rect _cursorRect(WidgetTester tester, Finder field) {
+  final editable = tester
+      .state<EditableTextState>(
+        find.descendant(
+          of: field,
+          matching: find.byType(EditableText),
+          matchRoot: true,
+        ),
+      )
+      .renderEditable;
+  final selection = editable.selection;
+  final position = selection != null && selection.isValid
+      ? selection.extent
+      : const TextPosition(offset: 0);
+  return _globalRect(editable, editable.getLocalRectForCaret(position));
+}
+
+/// [rect] of [box], or the whole of it, in the window.
+Rect _globalRect(RenderBox box, [Rect? rect]) => MatrixUtils.transformRect(
+  box.getTransformTo(null),
+  rect ?? Offset.zero & box.size,
+);
 
 /// Records where every scrolling area is, and returns what puts them back.
 Future<void> Function() _scrollPositions(WidgetTester tester) {
