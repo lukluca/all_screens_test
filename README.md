@@ -65,7 +65,7 @@ void main() {
 ```
 
 - **Widget types** are given by the app (`textField`, `dialog`), so the package works with any design system and depends only on Flutter.
-- **`open` must be repeatable:** `testTextGrowth` and `testTruncatedText` call it twice in one test. State kept outside the widget tree, such as a global store or a router, carries over unless `open` creates or resets it.
+- **`open` must be repeatable:** `testTextGrowth` and `testTruncatedText` call it twice in one test, and `testFocusedFieldContrast` and `testMaxWidth` open several screens in one. State kept outside the widget tree, such as a global store or a router, carries over unless `open` creates or resets it.
 - **Text scale and window** come from the tester. A `MediaQuery` in the app or in `open` that fixes the text scale hides the large-text problems.
 - **Fonts:** load the app's own fonts in `setUpAll`. The default test font is wider than real ones.
 - **Themes:** contrast is read in the theme the screens open with. An app with several themes calls `testFocusedFieldContrast` once per theme, inside a `group`.
