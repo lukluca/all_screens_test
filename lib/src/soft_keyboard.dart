@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:all_screens_test/src/form_case.dart';
 import 'package:all_screens_test/src/scroll_through.dart';
 import 'package:all_screens_test/src/settle.dart';
@@ -14,6 +16,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// [textFields] are the types of the app's text fields, such as `{TextField}`,
 /// and [typedText] what is typed into each one. A field of another type fails,
 /// unless it is read-only.
+///
+/// The whole field must be above the keyboard. When it is taller than the room
+/// left, which is the height of the area it scrolls in, only the line being
+/// typed into, where the cursor is, must be visible.
 void testSoftKeyboard(
   List<FormCase> forms, {
   required Set<Type> textFields,
@@ -68,6 +74,9 @@ Rect raiseSoftKeyboard(WidgetTester tester, double height) {
 /// Types [typedText] into each of [fields], scrolling through the page to reach
 /// them all, and expects the field to stay inside [visible] while it is typed
 /// into.
+///
+/// Of a field taller than the area it scrolls in, or than [visible], only the
+/// line with the cursor is expected to be visible.
 Future<void> expectFieldsAbove(
   WidgetTester tester,
   Finder fields,
@@ -106,13 +115,82 @@ Future<void> _expectFieldAbove(
   final widget = tester.widget(field);
   await tester.ensureVisible(field);
   await settle(tester);
-  await tester.tap(field);
+  if (_isTallerThanRoom(tester, field, visible)) {
+    // Its centre may be under the keyboard.
+    final shown = tester
+        .getRect(field)
+        .intersect(_shownAround(tester, field, visible));
+    if (!shown.isEmpty) {
+      await tester.tapAt(shown.center);
+    }
+  } else {
+    await tester.tap(field);
+  }
   await settle(tester);
   await tester.enterText(field, typedText);
   await settle(tester);
 
   expect(tester.takeException(), isNull);
-  _expectInside(tester.getRect(field), visible, what, widget);
+  if (_isTallerThanRoom(tester, field, visible)) {
+    _expectInside(
+      _cursorRect(tester, field),
+      _shownAround(tester, field, visible),
+      'the line being typed into in $what',
+      widget,
+    );
+  } else {
+    _expectInside(tester.getRect(field), visible, what, widget);
+  }
+}
+
+/// Whether [field] cannot be whole in [visible], or in an area it scrolls in,
+/// wherever it is scrolled to.
+bool _isTallerThanRoom(WidgetTester tester, Finder field, Rect visible) {
+  final room = _scrollAreasAround(
+    tester.element(field),
+  ).map((area) => area.height).fold(visible.height, min);
+  return tester.getSize(field).height > room;
+}
+
+/// The part of [visible] that is inside every area [field] scrolls in.
+Rect _shownAround(WidgetTester tester, Finder field, Rect visible) =>
+    _scrollAreasAround(
+      tester.element(field),
+    ).fold(visible, (shown, area) => shown.intersect(area));
+
+/// Where the areas that [element] scrolls in are in the window.
+List<Rect> _scrollAreasAround(Element element) {
+  final areas = <Rect>[];
+  element.visitAncestorElements((ancestor) {
+    if (ancestor.widget is Scrollable) {
+      final box = ancestor.renderObject! as RenderBox;
+      areas.add(
+        MatrixUtils.transformRect(
+          box.getTransformTo(null),
+          Offset.zero & box.size,
+        ),
+      );
+    }
+    return true;
+  });
+  return areas;
+}
+
+/// Where the cursor of [field] is in the window: as high as its line.
+Rect _cursorRect(WidgetTester tester, Finder field) {
+  final editable = tester
+      .state<EditableTextState>(
+        find.descendant(
+          of: field,
+          matching: find.byType(EditableText),
+          matchRoot: true,
+        ),
+      )
+      .renderEditable;
+  return MatrixUtils.transformRect(
+    editable.getTransformTo(null),
+    editable.getLocalRectForCaret(editable.selection!.extent),
+  );
 }
 
 /// Records where every scrolling area is, and returns what puts them back.
