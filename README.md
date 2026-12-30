@@ -12,7 +12,7 @@ Runs the same accessibility checks on every screen of a Flutter app, in plain wi
 | `testTapTargets` | every control is large enough to tap, 48x48 by default | 2.5.8 |
 | `testScreenReaderNames` | every control and text field has a name for a screen reader | 4.1.2 |
 | `testFocusInView` | the focused control is not hidden by a fixed bar, the on-screen keyboard or the edge of the window | 2.4.11 |
-| `testLayout` | the same, from a small landscape phone to a large desktop window | 1.3.4, 1.4.10 |
+| `testLayout` | the same at 1x text, from a phone 320 wide to a large desktop window | 1.3.4, 1.4.10 |
 | `testSoftKeyboard` | the field being typed into and the submit button stay above the on-screen keyboard | |
 | `testMaxWidth` | no widget of a kind is wider than a limit | |
 | `testTitlePosition` | the title starts at the same height on every screen | |
@@ -83,4 +83,8 @@ void main() {
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
 - The value of a field is checked only if the screen opens with it filled.
 - `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do.
+- `testTapTargets` and `testScreenReaderNames` scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
+  - what an area shows only by code, with `NeverScrollableScrollPhysics`;
+  - what is more than 50 windows away from where a list opens, since a list can be endless;
+  - for the size of a tap target, a control that is never whole in its area, such as one longer than the area.
 - These checks do not replace a walkthrough on a device with a screen reader.

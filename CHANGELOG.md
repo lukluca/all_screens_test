@@ -3,6 +3,9 @@
 - `testFocusedFieldContrast` checks the value of a filled field too.
 - `renderedContrast` leaves out what is outside the window: a text flush with
   its edge no longer reads as 21:1.
+- `testTapTargets` and `testScreenReaderNames` scroll through the page, and no
+  longer miss what is below the fold.
+- `expectTapTargets` checks a screen that is already open.
 - Keyboard navigation accepts a screen with no focus stops, and fails when Tab
   reaches a control on it.
 - Keyboard navigation supports lazy lists, such as a `ListView`.
