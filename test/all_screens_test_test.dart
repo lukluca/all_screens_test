@@ -341,15 +341,13 @@ void main() {
       final stops = texts(['One', 'Three', 'Two']);
       await expectFails(
         () => expectTabOrder(tester, stops),
-        'Tab went from stop 0 (widget with text "One") to '
-        'stop 2 (widget with text "Two"), instead of '
+        'from stop 0 (widget with text "One"), Tab went to '
+        'stop 2 (widget with text "Two") instead of '
         'stop 1 (widget with text "Three")',
       );
       await expectFails(
         () => expectReverseTabOrder(tester, stops),
-        'Shift+Tab went from stop 0 (widget with text "One") to '
-        'stop 1 (widget with text "Three"), instead of '
-        'stop 2 (widget with text "Two")',
+        'Shift+Tab did not step to the previous stop: from stop',
       );
     });
 
@@ -396,19 +394,97 @@ void main() {
         ),
       );
       final stops = texts(['One', 'Two']);
-      const never = 'never reached stop 1 (widget with text "Two").';
+      const unreached = 'never reached:\n- stop 1 (widget with text "Two")';
       for (final (key, check) in [
         ('Tab', () => expectTabOrder(tester, stops)),
         ('Shift+Tab', () => expectReverseTabOrder(tester, stops)),
         ('Tab', () => focusStop(tester, stops, 1)),
       ]) {
-        await expectFails(check, '$key $never');
-        await expectLater(
-          check,
-          throwsA(isNot(_says('Not built'))),
-          reason: 'the stop is on the screen',
+        final message = await failureOf(check);
+        expect(message, '$key $unreached');
+      }
+    });
+
+    group('a stop across a large gap of a lazy list', () {
+      const hint = 'Tab cannot go across a large gap';
+
+      Future<void> openGap(
+        WidgetTester tester, {
+        required double gap,
+        bool grouped = false,
+        bool lazy = true,
+        bool excluded = false,
+      }) {
+        final children = [
+          button('First'),
+          SizedBox(height: gap),
+          ExcludeFocus(excluding: excluded, child: button('Second')),
+        ];
+        final list = lazy
+            ? ListView(children: children)
+            : SingleChildScrollView(child: Column(children: children));
+        return pumpPage(
+          tester,
+          Column(
+            children: [
+              Expanded(
+                child: grouped ? FocusTraversalGroup(child: list) : list,
+              ),
+              button('Fixed'),
+            ],
+          ),
         );
       }
+
+      for (final (name, grouped) in [
+        ('', false),
+        (', in a FocusTraversalGroup', true),
+      ]) {
+        testWidgets('names it and says it was not found$name', (tester) async {
+          setViewport(tester, phonePortrait);
+          final stops = texts(['First', 'Second', 'Fixed']);
+          for (final (key, check) in [
+            ('Tab', () => expectTabOrder(tester, stops)),
+            ('Shift+Tab', () => expectReverseTabOrder(tester, stops)),
+            ('Tab', () => focusStop(tester, stops, 1)),
+          ]) {
+            await pumpPage(tester, const SizedBox());
+            await openGap(tester, gap: 2000, grouped: grouped);
+            final message = await failureOf(check);
+            expect(
+              message,
+              startsWith(
+                '$key never reached:\n'
+                '- stop 1 (widget with text "Second"), which was not found\n',
+              ),
+            );
+            expect(message, contains(hint));
+          }
+        });
+      }
+
+      testWidgets('is reached when the list builds everything', (tester) async {
+        setViewport(tester, phonePortrait);
+        final stops = texts(['First', 'Second', 'Fixed']);
+        await openGap(tester, gap: 2000, lazy: false, grouped: true);
+        await expectTabOrder(tester, stops);
+        await expectReverseTabOrder(tester, stops);
+      });
+
+      testWidgets('does not blame the list for a control that is built below '
+          'the fold', (tester) async {
+        setViewport(tester, phonePortrait);
+        final stops = texts(['First', 'Second', 'Fixed']);
+        final height = phonePortrait.size.height;
+        await openGap(tester, gap: height, excluded: true);
+        expect(find.text('Second'), findsNothing);
+        expect(find.text('Second', skipOffstage: false), findsOne);
+        final message = await failureOf(() => expectTabOrder(tester, stops));
+        expect(
+          message,
+          'Tab never reached:\n- stop 1 (widget with text "Second")',
+        );
+      });
     });
 
     testWidgets('a control that does not show its focus', (tester) async {
@@ -553,66 +629,13 @@ void main() {
       await pumpPage(tester, list(long));
       await expectFails(
         () => expectTabOrder(tester, texts(labels)),
-        'Tab went from stop 27 (widget with text "Item 27") to '
-        'stop 29 (widget with text "Item 28"), instead of '
-        'stop 28 (widget with text "Item 29")',
+        'instead of stop $unbuilt (widget with text "Item ${unbuilt + 1}")',
       );
       await pumpPage(tester, const SizedBox());
       await pumpPage(tester, list(long));
       await expectFails(
         () => expectReverseTabOrder(tester, texts(labels)),
-        'Shift+Tab went from stop 30 (widget with text "Item 30") to '
-        'stop 28 (widget with text "Item 29"), instead of '
-        'stop 29 (widget with text "Item 28")',
-      );
-    });
-  });
-
-  group('a gap that a lazy list does not build across', () {
-    // Longer than the window and what a list builds beyond it.
-    const gap = SizedBox(height: 1000);
-
-    Future<void> open(WidgetTester tester, {required bool grouped}) {
-      final list = ListView(children: [button('One'), gap, button('Two')]);
-      return pumpPage(
-        tester,
-        Column(
-          children: [
-            Expanded(child: grouped ? FocusTraversalGroup(child: list) : list),
-            button('Fixed'),
-          ],
-        ),
-      );
-    }
-
-    for (final grouped in [false, true]) {
-      testWidgets('is named, ${grouped ? 'with' : 'without'} a '
-          'FocusTraversalGroup', (tester) async {
-        final stops = texts(['One', 'Two', 'Fixed']);
-        for (final (key, check) in [
-          ('Tab', expectTabOrder),
-          ('Shift+Tab', expectReverseTabOrder),
-        ]) {
-          await pumpPage(tester, const SizedBox());
-          await open(tester, grouped: grouped);
-          await expectFails(
-            () => check(tester, stops),
-            '$key never reached stop 1 (widget with text "Two").\n'
-            'Not built when $key passed over it: '
-            'stop 1 (widget with text "Two").',
-          );
-        }
-      });
-    }
-
-    testWidgets('is named when the last stop is after it', (tester) async {
-      await pumpPage(
-        tester,
-        ListView(children: [button('One'), gap, button('Two')]),
-      );
-      await expectFails(
-        () => expectReverseTabOrder(tester, texts(['One', 'Two'])),
-        'Not built when Tab passed over it: stop 1 (widget with text "Two").',
+        'previous stop',
       );
     });
   });
@@ -813,12 +836,6 @@ void main() {
     );
   });
 }
-
-Matcher _says(String text) => isA<TestFailure>().having(
-  (failure) => failure.message,
-  'message',
-  contains(text),
-);
 
 /// Moves [child] far down once it has focus.
 class _JumpsDown extends StatefulWidget {

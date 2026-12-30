@@ -12,3 +12,13 @@ Future<void> expectFails(Future<void> Function() check, String message) =>
         ),
       ),
     );
+
+/// The message [check] fails with.
+Future<String?> failureOf(Future<void> Function() check) async {
+  try {
+    await check();
+  } on TestFailure catch (failure) {
+    return failure.message;
+  }
+  fail('the check did not fail');
+}

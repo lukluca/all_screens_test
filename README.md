@@ -101,6 +101,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - **Texts that may disappear:** `testTextGrowth` fails on a text shown at 1x and nowhere on the page at 2x. List the ones that go for a good reason, such as a label with a shorter version, as whole texts: `testTextGrowth(screens, mayDisappear: {'Add to favourites'})`. A text that changes each time the screen opens, such as a time, is ignored without listing it.
 - **Texts that Material limits:** `testTextGrowth` fails on the title of an `AppBar` and on the labels of a `NavigationBar`, which Material lets grow to about 1.3 times only. This is a real limit for WCAG 1.4.4. An app that accepts it leaves out the texts inside those widgets: `testTextGrowth(screens, mayStopGrowing: {AppBar, NavigationBar})`. They are still reported if they disappear.
 - **Submit button:** the `submit` of a `FormCase` finds the whole button, such as `find.widgetWithText(FilledButton, 'Sign in')`. With `find.text('Sign in')` only the label is measured, and a button half under the keyboard passes.
+- **Fields taller than the room left:** on a phone in landscape the keyboard may leave less room than a field needs, such as one with a helper text or several lines. `testSoftKeyboard` then expects only the line being typed into to be visible.
 - **Titles:** `testTitlePosition` needs a finder in `titles` for every screen. List the screens that have no title in `withoutTitle`.
 - **One screen only:** every check is also an `expect...` function, such as `expectTabOrder`, for a screen that is already open.
 
@@ -113,9 +114,8 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - The Tab order is read as a circle from the first stop. With two stops, a swapped order looks the same.
 - A lazy list, such as a `ListView`, must open at its start, with every item declared. After the last item, Tab may start again from the first item still built instead of the first of the list.
 - A scrolling list below or above a fixed control can fail the Tab order for a real reason: Flutter mixes the items scrolled out of view with that control. A `FocusTraversalGroup` around the list fixes the app.
-- A lazy list builds only what is near the window, so Tab cannot go across a large gap between two of its controls, such as one longer than the window: it skips what is after the gap. This is a defect of the app, and the check fails with the name of the control. A `FocusTraversalGroup` does not fix it.
+- Tab cannot go across a large gap in a lazy list, such as an empty space taller than what the list builds past the window: the control after the gap is not built yet, so Tab skips it. The Tab order fails for a real reason, and names the control. A `FocusTraversalGroup` does not fix this one: make the gap smaller, or use a list that builds everything, such as a `Column` in a `SingleChildScrollView`.
 - The on-screen keyboard is only the space it takes, not a real keyboard.
-- Of a text field taller than the room between the keyboard and a fixed bar, `testSoftKeyboard` checks only the line being typed into. A bar pinned inside the scrolling area, such as a `SliverAppBar`, is not taken off that room.
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
 - Without `showsFocus`, a change that is hard to see counts as a visible focus.
 - Without `showsFocus`, what an animation changes within 24 pixels of the control is left out, if it repeats within about 3 seconds. One that takes longer, or that a timer drives with no frame scheduled in between, can still count as a visible focus. A focus drawn only where the animation is fails, and needs `showsFocus`.
