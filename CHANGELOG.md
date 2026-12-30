@@ -5,6 +5,7 @@ function runs one check on all of them:
 
 - `testKeyboardNavigation`: Tab and Shift+Tab walk the declared controls in
   order, with no trap and no undeclared control, and each one shows its focus.
+  A failure names the controls that were not reached or are out of order.
   A screen with no controls is supported. Focus shows when it changes the pixels
   of a control, or as the app asks with `showsFocus`. An animation near the
   control, such as a progress indicator, does not count. Focus stays inside a

@@ -121,12 +121,14 @@ Future<void> focusStop(
   List<Finder> stops,
   int stop,
 ) async {
+  final missing = <Set<int>>[];
   for (var i = 0; i < stops.length + 1; i++) {
+    missing.add(_missingStops(stops));
     if (await _tabToStop(tester, stops) == stop) {
       return;
     }
   }
-  fail('Tab never reached stop $stop');
+  _failUnreached('Tab', stops, [stop], missing);
 }
 
 /// Expects Tab to walk [stops] in order, and to start again after the last.
@@ -142,7 +144,7 @@ Future<void> expectTabOrder(WidgetTester tester, List<Finder> stops) async {
     await _expectNoControl(tester);
     return;
   }
-  final controls = _StopControls();
+  final controls = _StopControls(stops);
   final visited = <int>[];
   final missing = <Set<int>>[];
   for (var i = 0; i < stops.length * 2 + 2; i++) {
@@ -158,16 +160,30 @@ Future<void> expectTabOrder(WidgetTester tester, List<Finder> stops) async {
   }
 
   final all = [for (var i = 0; i < stops.length; i++) i];
-  expect(visited.toSet(), all.toSet());
+  _expectAllReached('Tab', stops, visited, missing);
   final start = visited.indexOf(0);
   final lap = visited.skip(start).take(stops.length).toList();
-  expect(lap, all.take(lap.length).toList());
+  final wrong = [
+    for (var i = 1; i < lap.length; i++)
+      if (lap[i] != i) i,
+  ].firstOrNull;
+  expect(
+    lap,
+    all.take(lap.length).toList(),
+    reason: wrong == null
+        ? null
+        : _wrongStep('Tab', stops, lap[wrong - 1], lap[wrong], wrong),
+  );
   final end = min(start + stops.length * 2, visited.length);
   for (var i = start + stops.length; i < end; i++) {
+    final from = visited[i - 1];
+    final next = _nextStop(from, 1, stops.length, visited[i], missing[i]);
     expect(
       visited[i],
-      _nextStop(visited[i - 1], 1, stops.length, visited[i], missing[i]),
-      reason: 'Tab $i did not step to the next stop',
+      next,
+      reason:
+          'Tab $i did not step to the next stop: '
+          '${_wrongStep('Tab', stops, from, visited[i], next)}',
     );
   }
 }
@@ -185,14 +201,15 @@ Future<void> expectReverseTabOrder(
     await _expectNoControl(tester, shift: true);
     return;
   }
-  final controls = _StopControls();
+  final controls = _StopControls(stops);
   final visited = <int>[];
   final missing = <Set<int>>[];
-  if (_missingStops(stops).isNotEmpty) {
+  final missingAtStart = _missingStops(stops);
+  if (missingAtStart.isNotEmpty) {
     await focusStop(tester, stops, stops.length - 1);
     controls.add(stops.length - 1);
     visited.add(stops.length - 1);
-    missing.add(const {});
+    missing.add(missingAtStart);
   }
   while (visited.length < stops.length + 1) {
     final i = visited.length;
@@ -203,14 +220,18 @@ Future<void> expectReverseTabOrder(
     visited.add(stop);
   }
 
-  expect(visited.toSet(), {for (var i = 0; i < stops.length; i++) i});
+  _expectAllReached('Shift+Tab', stops, visited, missing);
   for (var i = 1; i < visited.length; i++) {
     // Only the step back to the end may skip stops that are not built.
     final skippable = i == stops.length ? missing[i] : const <int>{};
+    final from = visited[i - 1];
+    final next = _nextStop(from, -1, stops.length, visited[i], skippable);
     expect(
       visited[i],
-      _nextStop(visited[i - 1], -1, stops.length, visited[i], skippable),
-      reason: 'Shift+Tab did not step to the previous stop',
+      next,
+      reason:
+          'Shift+Tab did not step to the previous stop: '
+          '${_wrongStep('Shift+Tab', stops, from, visited[i], next)}',
     );
   }
 }
@@ -261,6 +282,74 @@ Set<int> _missingStops(List<Finder> stops) => {
     if (stops[i].evaluate().isEmpty) i,
 };
 
+/// The index and the finder of [stop], for the message of a failure.
+String _nameOf(List<Finder> stops, int stop) =>
+    'stop $stop (${stops[stop].describeMatch(Plurality.one)})';
+
+String _wrongStep(
+  String key,
+  List<Finder> stops,
+  int from,
+  int reached,
+  int expected,
+) =>
+    'from ${_nameOf(stops, from)}, $key went to ${_nameOf(stops, reached)} '
+    'instead of ${_nameOf(stops, expected)}';
+
+/// Expects every one of [stops] to be in [visited]. The stops that were
+/// [missing] before each press of [key] tell why one was not reached.
+void _expectAllReached(
+  String key,
+  List<Finder> stops,
+  List<int> visited,
+  List<Set<int>> missing,
+) {
+  final unreached = [
+    for (var i = 0; i < stops.length; i++)
+      if (!visited.contains(i)) i,
+  ];
+  if (unreached.isNotEmpty) {
+    _failUnreached(key, stops, unreached, missing);
+  }
+}
+
+Never _failUnreached(
+  String key,
+  List<Finder> stops,
+  List<int> unreached,
+  List<Set<int>> missing,
+) {
+  final notBuilt = {
+    for (final stop in unreached)
+      if (missing.every((stops) => stops.contains(stop)) &&
+          !_isBuilt(stops[stop]))
+        stop,
+  };
+  final names = [
+    for (final stop in unreached)
+      if (notBuilt.contains(stop))
+        '\n- ${_nameOf(stops, stop)}, which was not found'
+      else
+        '\n- ${_nameOf(stops, stop)}',
+  ];
+  const hint =
+      '\nA stop that was not found may be in a lazy list that has not built '
+      'it: such a list builds only what is near the window, so Tab cannot go '
+      'across a large gap.';
+  fail('$key never reached:${names.join()}${notBuilt.isEmpty ? '' : hint}');
+}
+
+/// Whether [finder] matches, also outside the viewport of a list, where
+/// finders do not look by default.
+bool _isBuilt(Finder finder) => finder
+    .findInCandidates(
+      collectAllElementsFrom(
+        WidgetsBinding.instance.rootElement!,
+        skipOffstage: false,
+      ),
+    )
+    .isNotEmpty;
+
 /// The stop that must follow [from] in the direction of [step], out of
 /// [count]. The [missing] ones on the way to [reached] are skipped.
 int _nextStop(int from, int step, int count, int reached, Set<int> missing) {
@@ -273,6 +362,9 @@ int _nextStop(int from, int step, int count, int reached, Set<int> missing) {
 
 /// The control that took focus on each stop.
 class _StopControls {
+  _StopControls(this._stops);
+
+  final List<Finder> _stops;
   final _nodes = <int, FocusNode>{};
 
   /// Records the focused control as the one of [stop], and fails when another
@@ -283,8 +375,8 @@ class _StopControls {
     // A lazy list disposes an item and builds it again with a new node.
     if (known != null && known != focus && (known.context?.mounted ?? false)) {
       fail(
-        'Two controls take focus on stop $stop, so one is an undeclared '
-        'control: $known and $focus',
+        'Two controls take focus on ${_nameOf(_stops, stop)}, so one is an '
+        'undeclared control: $known and $focus',
       );
     }
     _nodes[stop] = focus;

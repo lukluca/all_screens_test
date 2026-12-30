@@ -112,6 +112,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - The Tab order is read as a circle from the first stop. With two stops, a swapped order looks the same.
 - A lazy list, such as a `ListView`, must open at its start, with every item declared. After the last item, Tab may start again from the first item still built instead of the first of the list.
 - A scrolling list below or above a fixed control can fail the Tab order for a real reason: Flutter mixes the items scrolled out of view with that control. A `FocusTraversalGroup` around the list fixes the app.
+- Tab cannot go across a large gap in a lazy list, such as an empty space taller than what the list builds past the window: the control after the gap is not built yet, so Tab skips it. The Tab order fails for a real reason, and names the control. A `FocusTraversalGroup` does not fix this one: make the gap smaller, or use a list that builds everything, such as a `Column` in a `SingleChildScrollView`.
 - The on-screen keyboard is only the space it takes, not a real keyboard.
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
 - Without `showsFocus`, a change that is hard to see counts as a visible focus.
