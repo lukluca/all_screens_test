@@ -434,6 +434,10 @@ void main() {
   });
 
   group('a lazy list', () {
+    // The largest window builds 31 items at most: a few more, and some are
+    // always missing. The one at `unbuilt` is not built when the list opens.
+    const long = 36;
+    const unbuilt = 28;
     List<String> items(int count) => [
       for (var i = 0; i < count; i++) 'Item $i',
     ];
@@ -444,7 +448,7 @@ void main() {
 
     testKeyboardNavigation(
       [
-        for (final count in [20, 60])
+        for (final count in [20, long])
           ScreenCase(
             '$count items',
             (tester) => pumpPage(tester, list(count)),
@@ -453,7 +457,7 @@ void main() {
             ],
           ),
         ScreenCase(
-          '60 items between two buttons',
+          '$long items between two buttons',
           (tester) => pumpPage(
             tester,
             Column(
@@ -461,13 +465,13 @@ void main() {
                 button('Top'),
                 // Without a group, Flutter mixes the items scrolled out of view
                 // with the button above them.
-                Expanded(child: FocusTraversalGroup(child: list(60))),
+                Expanded(child: FocusTraversalGroup(child: list(long))),
                 button('Bottom'),
               ],
             ),
           ),
           focusStops: [
-            for (final label in ['Top', ...items(60), 'Bottom'])
+            for (final label in ['Top', ...items(long), 'Bottom'])
               () => find.text(label),
           ],
         ),
@@ -477,11 +481,11 @@ void main() {
     );
 
     testWidgets('fails on an item that is not declared', (tester) async {
-      final stops = texts(items(60)..removeAt(40));
-      await pumpPage(tester, list(60));
+      final stops = texts(items(long)..removeAt(unbuilt));
+      await pumpPage(tester, list(long));
       await expectFails(() => expectTabOrder(tester, stops), 'unknown control');
       await pumpPage(tester, const SizedBox());
-      await pumpPage(tester, list(60));
+      await pumpPage(tester, list(long));
       await expectFails(
         () => expectReverseTabOrder(tester, stops),
         'left the screen',
@@ -489,15 +493,15 @@ void main() {
     });
 
     testWidgets('fails on items in another order', (tester) async {
-      final labels = items(60);
-      labels.insert(40, labels.removeAt(41));
-      await pumpPage(tester, list(60));
+      final labels = items(long);
+      labels.insert(unbuilt, labels.removeAt(unbuilt + 1));
+      await pumpPage(tester, list(long));
       await expectFails(
         () => expectTabOrder(tester, texts(labels)),
         'Expected',
       );
       await pumpPage(tester, const SizedBox());
-      await pumpPage(tester, list(60));
+      await pumpPage(tester, list(long));
       await expectFails(
         () => expectReverseTabOrder(tester, texts(labels)),
         'previous stop',
