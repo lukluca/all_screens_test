@@ -18,8 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// unless it is read-only.
 ///
 /// The whole field must be above the keyboard. When it is taller than the room
-/// left, which is the height of the area it scrolls in, only the line being
-/// typed into, where the cursor is, must be visible.
+/// left, which is what the keyboard leaves of the area it scrolls in, only the
+/// line being typed into, where the cursor is, must be visible.
 void testSoftKeyboard(
   List<FormCase> forms, {
   required Set<Type> textFields,
@@ -75,8 +75,8 @@ Rect raiseSoftKeyboard(WidgetTester tester, double height) {
 /// them all, and expects the field to stay inside [visible] while it is typed
 /// into.
 ///
-/// Of a field taller than the area it scrolls in, or than [visible], only the
-/// line with the cursor is expected to be visible.
+/// Of a field taller than the part of [visible] in the area it scrolls in, only
+/// the line with the cursor is expected to be visible.
 Future<void> expectFieldsAbove(
   WidgetTester tester,
   Finder fields,
@@ -146,9 +146,13 @@ Future<void> _expectFieldAbove(
 /// Whether [field] cannot be whole in [visible], or in an area it scrolls in,
 /// wherever it is scrolled to.
 bool _isTallerThanRoom(WidgetTester tester, Finder field, Rect visible) {
-  final room = _scrollAreasAround(
-    tester.element(field),
-  ).map((area) => area.height).fold(visible.height, min);
+  final areas = _scrollAreasAround(tester.element(field));
+  if (areas.isNotEmpty) {
+    // The outermost area stays where it is, so the keyboard may cover a part of
+    // it. An area inside it can be scrolled into view: its whole height counts.
+    areas.last = areas.last.intersect(visible);
+  }
+  final room = areas.map((area) => area.height).fold(visible.height, min);
   return tester.getSize(field).height > room;
 }
 
@@ -158,7 +162,8 @@ Rect _shownAround(WidgetTester tester, Finder field, Rect visible) =>
       tester.element(field),
     ).fold(visible, (shown, area) => shown.intersect(area));
 
-/// Where the areas that [element] scrolls in are in the window.
+/// Where the areas that [element] scrolls in are in the window, the innermost
+/// first.
 List<Rect> _scrollAreasAround(Element element) {
   final areas = <Rect>[];
   element.visitAncestorElements((ancestor) {
