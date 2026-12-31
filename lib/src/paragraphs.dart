@@ -28,7 +28,7 @@ final Finder visibleParagraphs = find.byElementPredicate(
 Future<bool> readParagraphs(
   WidgetTester tester,
   Finder paragraphs,
-  void Function(RenderParagraph paragraph) read,
+  void Function(Element element, RenderParagraph paragraph) read,
 ) async {
   final elements = Set<Element>.identity();
   final places = <_Place>{};
@@ -36,7 +36,7 @@ Future<bool> readParagraphs(
     for (final element in paragraphs.evaluate()) {
       // The place is only looked up for an element not seen yet.
       if (elements.add(element) && places.add(_Place(element))) {
-        read(element.renderObject! as RenderParagraph);
+        read(element, element.renderObject! as RenderParagraph);
       }
     }
   });

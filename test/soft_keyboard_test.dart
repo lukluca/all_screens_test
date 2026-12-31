@@ -117,12 +117,22 @@ void main() {
     );
   });
 
+  testWidgets('a field taller than the room left is accepted on a page that '
+      'does not resize', (tester) async {
+    final visible = _keyboardUp(tester);
+    // It would fit in the window above the keyboard, but not under the app bar.
+    await tester.pumpWidget(_page([_helped], resizes: false));
+    await _check(tester, visible)();
+  });
+
   testWidgets('a field that would fit is expected to be whole', (tester) async {
     final visible = _keyboardUp(tester);
-    // Its line is above the keyboard, its helper text is not.
+    // Shorter than the 64 pixels left. Its line is above the keyboard, its
+    // bottom is not.
     await tester.pumpWidget(
-      _page([const SizedBox(height: 10), _helped], resizes: false),
+      _page(const [SizedBox(height: 24), TextField()], resizes: false),
     );
+    expect(tester.getSize(find.byType(TextField)).height, lessThan(64));
     await expectLater(
       _check(tester, visible),
       throwsA(
