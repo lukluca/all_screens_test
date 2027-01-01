@@ -13,32 +13,44 @@ final Finder allParagraphs = find.byElementPredicate(
 );
 
 /// Finds the visible texts that are built, without icons.
-final Finder visibleParagraphs = find.byElementPredicate(
+final Finder visibleParagraphs = find.byElementPredicate(_isVisibleParagraph);
+
+/// Finds the [visibleParagraphs], and the visible values of the text fields, a
+/// `SelectableText` included.
+final Finder visibleTexts = find.byElementPredicate(
   (element) =>
+      _isVisibleParagraph(element) ||
       element is RenderObjectElement &&
-      element.renderObject is RenderParagraph &&
-      element.findAncestorWidgetOfExactType<Icon>() == null &&
-      !_isTransparent(element.renderObject),
+          element.renderObject is RenderEditable &&
+          !_isTransparent(element.renderObject),
 );
 
-/// Calls [read] once on each of the [paragraphs] of the open screen, scrolling
-/// through the page to reach them all.
+/// The text that [object] draws, if it is a paragraph or the value of a field.
+InlineSpan? textOf(RenderObject? object) => switch (object) {
+  RenderParagraph(:final text) => text,
+  RenderEditable(:final text) => text,
+  _ => null,
+};
+
+/// Calls [read] once on each of the [texts] of the open screen, such as
+/// [allParagraphs] or [visibleTexts], scrolling through the page to reach them
+/// all.
 ///
 /// Each one is read where it is first found: on the screen as it opened, then
 /// from the start of each scrolling area on. Returns whether the whole page was
 /// read, as [scrollThrough] does.
-Future<bool> readParagraphs(
+Future<bool> readTexts(
   WidgetTester tester,
-  Finder paragraphs,
-  FutureOr<void> Function(Element element, RenderParagraph paragraph) read,
+  Finder texts,
+  FutureOr<void> Function(Element element) read,
 ) async {
   final elements = Set<Element>.identity();
   final places = <_Place>{};
   return await scrollThrough(tester, () async {
-    for (final element in paragraphs.evaluate().toList()) {
+    for (final element in texts.evaluate().toList()) {
       // The place is only looked up for an element not seen yet.
       if (elements.add(element) && places.add(_Place(element))) {
-        await read(element, element.renderObject! as RenderParagraph);
+        await read(element);
       }
     }
   });
@@ -51,7 +63,7 @@ Future<bool> readParagraphs(
 @immutable
 class _Place {
   _Place(Element element)
-    : _text = (element.renderObject! as RenderParagraph).text.toPlainText(),
+    : _text = textOf(element.renderObject)?.toPlainText() ?? '',
       _slots = _slotsOf(element);
 
   final String _text;
@@ -83,6 +95,12 @@ class _Place {
   @override
   int get hashCode => Object.hash(_text, Object.hashAll(_slots));
 }
+
+bool _isVisibleParagraph(Element element) =>
+    element is RenderObjectElement &&
+    element.renderObject is RenderParagraph &&
+    element.findAncestorWidgetOfExactType<Icon>() == null &&
+    !_isTransparent(element.renderObject);
 
 bool _isTransparent(RenderObject object) {
   for (RenderObject? node = object; node != null; node = node.parent) {

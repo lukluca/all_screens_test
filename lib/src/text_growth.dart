@@ -11,6 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// Registers a test per screen and window: every text grows with the size the
 /// user chose, up to [scale], and none disappears (WCAG 1.4.4 Resize Text).
 ///
+/// The value of a text field counts as a text, if the screen opens with the
+/// field filled.
+///
 /// The texts in [mayDisappear] may be missing at [scale], such as a label with
 /// a shorter version. Each one is a whole text, as shown at 1x.
 ///
@@ -105,17 +108,15 @@ Future<({Set<String> texts, Map<String, List<double>> sizes, bool whole})>
 _readTexts(WidgetTester tester, Set<Type> mayStopGrowing) async {
   final texts = <String>{};
   final sizes = <String, List<double>>{};
-  final whole = await readParagraphs(tester, visibleParagraphs, (
-    element,
-    paragraph,
-  ) {
-    final text = paragraph.text.toPlainText();
+  final whole = await readTexts(tester, visibleTexts, (element) {
+    final box = element.renderObject! as RenderBox;
+    final text = textOf(box)?.toPlainText() ?? '';
     if (text.trim().isEmpty) {
       return;
     }
     texts.add(text);
     if (!isInsideType(element, mayStopGrowing)) {
-      sizes.putIfAbsent(text, () => []).add(_fontSize(paragraph));
+      sizes.putIfAbsent(text, () => []).add(_fontSize(box));
     }
   });
   for (final list in sizes.values) {
@@ -125,20 +126,28 @@ _readTexts(WidgetTester tester, Set<Type> mayStopGrowing) async {
 }
 
 /// The font size on screen, after the text scale and the parent transforms.
-double _fontSize(RenderParagraph paragraph) {
+double _fontSize(RenderBox box) {
+  final text = textOf(box);
   double? size;
-  paragraph.text.visitChildren((span) {
+  text?.visitChildren((span) {
     size ??= span.style?.fontSize;
     return size == null;
   });
-  return paragraph.textScaler.scale(size ?? kDefaultFontSize) *
-      _drawnScale(paragraph);
+  // A span with no text of its own is not visited, but its children have its
+  // size.
+  size ??= text?.style?.fontSize ?? kDefaultFontSize;
+  final scaler = switch (box) {
+    RenderParagraph(:final textScaler) => textScaler,
+    RenderEditable(:final textScaler) => textScaler,
+    _ => TextScaler.noScaling,
+  };
+  return scaler.scale(size!) * _drawnScale(box);
 }
 
-/// How much the parents of [paragraph], such as a `FittedBox`, scale it. When
+/// How much the parents of [box], such as a `FittedBox`, scale it. When
 /// width and height are scaled differently, the smaller of the two.
-double _drawnScale(RenderParagraph paragraph) {
-  final transform = paragraph.getTransformTo(null);
+double _drawnScale(RenderBox box) {
+  final transform = box.getTransformTo(null);
   return min(
     transform.getColumn(0).xyz.length,
     transform.getColumn(1).xyz.length,

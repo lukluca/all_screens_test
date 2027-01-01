@@ -22,14 +22,17 @@ function runs one check on all of them:
 - `testTruncatedText` and `testTextGrowth`: larger text is not cut, by its number
   of lines or by the size of its box, and grows as drawn on screen, even inside a
   parent that shrinks it, such as a `FittedBox`. A text that loses only the blank
-  space around its letters is not cut.
+  space around its letters is not cut. `testTextGrowth` reads the value of a text
+  field and a `SelectableText` too.
   A text that disappears at the larger size is reported, unless it is listed in
   `mayDisappear`. The texts inside the widgets in `mayStopGrowing`, such as
   `{AppBar, NavigationBar}`, may grow less: Material limits them.
 - `testFocusedFieldContrast`: the label and the value of a focused field are
   readable.
 - `testTapTargets` and `testScreenReaderNames`: every control is large enough
-  and has a name.
+  and has a name. A control as wide as the window, such as a row of a list with
+  no padding, has its height measured. A control to adjust, such as a `Slider`,
+  needs a name too: its value is not a name.
 - `testSoftKeyboard`: the fields and the submit button of a `FormCase` stay
   above the on-screen keyboard. Of a field taller than the room left, only the
   line being typed into has to. The fields behind a modal or an open
