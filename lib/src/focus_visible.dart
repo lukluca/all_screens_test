@@ -27,10 +27,7 @@ Future<void> expectFocusVisible(
 }) async {
   for (var i = 0; i < stopCount; i++) {
     await pressTab(tester);
-    final focus = FocusManager.instance.primaryFocus;
-    if (focus == null || focus is FocusScopeNode) {
-      fail('Tab $i reached no control: $focus');
-    }
+    final focus = focusAfterTab(i);
     await _scrollIntoView(focusedControl(tester, focus).element);
     await settle(tester);
 

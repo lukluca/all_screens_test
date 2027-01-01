@@ -5,6 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 /// window.
 typedef FocusedControl = ({Element element, Rect rect});
 
+/// The node that has focus after Tab number [tab]. Fails when it is not on a
+/// control: with nothing to focus, it is on the whole page.
+FocusNode focusAfterTab(int tab) {
+  final focus = FocusManager.instance.primaryFocus;
+  if (focus == null || focus is FocusScopeNode) {
+    fail('Tab $tab reached no control: $focus');
+  }
+  return focus;
+}
+
 /// The control that [focus] is on.
 ///
 /// A widget can build a control twice with one [FocusNode], and draw only one

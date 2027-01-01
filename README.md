@@ -140,6 +140,9 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
   - a control made with a `Listener`, which the semantics do not know of;
   - a `GestureDetector` that shares its semantics with a `Focus` around it, which may be there for another reason.
 - The on-screen keyboard is only the space it takes, not a real keyboard.
+- `testSoftKeyboard` accepts a read-only or disabled field under the keyboard, since it cannot be typed into.
+- `testFocusedFieldContrast` skips a text with something over its centre that takes taps, even if it is transparent, wherever the page is scrolled to. A field in an `AbsorbPointer`, with a `GestureDetector` around it, is checked.
+- `testLayout` and `testLargeText` accept a text field in an `AbsorbPointer` when a widget around it with the same size, such as a `GestureDetector`, takes the tap. With a padding between the two, declare the outer widget as the focus stop.
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
 - Without `showsFocus`, a change that is hard to see counts as a visible focus.
 - Without `showsFocus`, what an animation changes within 24 pixels of the control is left out, if it repeats within about 3 seconds. One that takes longer, or that a timer drives with no frame scheduled in between, can still count as a visible focus. A focus drawn only where the animation is fails, and needs `showsFocus`.

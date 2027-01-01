@@ -395,7 +395,7 @@ class _StopControls {
 }
 
 /// Presses Tab [stopCount] times, and expects [showsFocus] to accept the
-/// focused control each time.
+/// focused control each time. Fails when Tab reaches no control.
 ///
 /// [showsFocus] must read what is drawn on focus, and not only check that a
 /// focus ring widget exists: see [testKeyboardNavigation].
@@ -406,7 +406,7 @@ Future<void> expectFocusShown(
 }) async {
   for (var i = 0; i < stopCount; i++) {
     await pressTab(tester);
-    final focus = FocusManager.instance.primaryFocus!;
+    final focus = focusAfterTab(i);
     final control = focusedControl(tester, focus).element;
     expect(showsFocus(control), isTrue, reason: 'Tab $i: $focus');
   }

@@ -30,7 +30,8 @@ void testFocusInView(
 );
 
 /// Presses Tab [stopCount] times, and expects a part of the focused control to
-/// be in the window with nothing over it each time.
+/// be in the window with nothing over it each time. Fails when Tab reaches no
+/// control.
 ///
 /// While a text field that can be edited has focus, a keyboard
 /// [keyboardHeight] logical pixels high is up.
@@ -41,7 +42,7 @@ Future<void> expectFocusInView(
 }) async {
   for (var i = 0; i < stopCount; i++) {
     await pressTab(tester);
-    final focus = FocusManager.instance.primaryFocus!;
+    final focus = focusAfterTab(i);
     final field = focus.context!.findAncestorWidgetOfExactType<EditableText>();
     final opensKeyboard = field != null && !field.readOnly;
     final visible = raiseSoftKeyboard(
