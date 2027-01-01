@@ -21,7 +21,8 @@ function runs one check on all of them:
   desktop. Each window is a public constant, such as `smallestPhonePortrait`.
 - `testTruncatedText` and `testTextGrowth`: larger text is not cut, by its number
   of lines or by the size of its box, and grows as drawn on screen, even inside a
-  parent that shrinks it, such as a `FittedBox`.
+  parent that shrinks it, such as a `FittedBox`. `testTextGrowth` reads the
+  value of a text field and a `SelectableText` too.
   A text that disappears at the larger size is reported, unless it is listed in
   `mayDisappear`. The texts inside the widgets in `mayStopGrowing`, such as
   `{AppBar, NavigationBar}`, may grow less: Material limits them.

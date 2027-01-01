@@ -7,7 +7,7 @@ Runs the same accessibility checks on every screen of a Flutter app, in plain wi
 | `testKeyboardNavigation` | Tab and Shift+Tab walk the declared controls in order with no trap, each one shows its focus, focus stays inside a modal | 2.1.1, 2.1.2, 2.4.3, 2.4.7 |
 | `testLargeText` | at 1.5x and 2x text nothing overflows and every control receives a tap | 1.4.4, 1.4.10 |
 | `testTruncatedText` | no text is cut at 2x that was whole at 1x | 1.4.4 |
-| `testTextGrowth` | every text grows to 2x with the size the user chose, and none disappears | 1.4.4 |
+| `testTextGrowth` | every text, the value of a field included, grows to 2x with the size the user chose, and none disappears | 1.4.4 |
 | `testFocusedFieldContrast` | the label and the value of a focused field, read-only ones included, have a contrast of 4.5:1 | 1.4.3 |
 | `testTapTargets` | every control is large enough to tap, 48x48 by default | 2.5.8 |
 | `testScreenReaderNames` | every control and text field has a name for a screen reader | 4.1.2 |
@@ -130,7 +130,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
 - Without `showsFocus`, a change that is hard to see counts as a visible focus.
 - Without `showsFocus`, what an animation changes within 24 pixels of the control is left out, if it repeats within about 3 seconds. One that takes longer, or that a timer drives with no frame scheduled in between, can still count as a visible focus. A focus drawn only where the animation is fails, and needs `showsFocus`.
-- The value of a field is checked only if the screen opens with it filled.
+- `testFocusedFieldContrast` and `testTextGrowth` check the value of a field only if the screen opens with it filled.
 - `testLayout` and `testLargeText` do not report a text field of a type that is not in `textFields`: they use the types only to go from a label to its whole field.
 - `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do.
 - `testTapTargets`, `testScreenReaderNames`, `testFocusedFieldContrast`, `testTextGrowth`, `testTruncatedText`, `testMaxWidth`, `testSoftKeyboard`, `testLayout` and `testLargeText` scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
