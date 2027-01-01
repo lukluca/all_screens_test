@@ -35,7 +35,8 @@ function runs one check on all of them:
 - `testSoftKeyboard`: the fields and the submit button of a `FormCase` stay
   above the on-screen keyboard. Of a field taller than the room left, only the
   line being typed into has to. The fields behind a modal or an open
-  drawer are skipped.
+  drawer are skipped. What a field opens when tapped, such as a date picker, is
+  closed before the next one.
 - `testMaxWidth` and `testTitlePosition`: widths and titles are consistent. A
   screen with no title is named in `withoutTitle`.
 
