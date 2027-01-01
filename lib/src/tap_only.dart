@@ -66,6 +66,7 @@ List<String> _tapOnlyControls(WidgetTester tester, List<Finder> exceptions) {
     for (final finder in exceptions)
       for (final element in finder.evaluate()) ?element.findRenderObject(),
   };
+  final focusable = _focusableNodes();
   for (final view in tester.binding.renderViews) {
     final owners = semanticsOwners(view);
     final labelled = excepted.map(nodeOf).toSet();
@@ -75,7 +76,7 @@ List<String> _tapOnlyControls(WidgetTester tester, List<Finder> exceptions) {
         visit(child);
         return true;
       });
-      if (!_isTapOnly(node) || labelled.contains(node)) {
+      if (!_isTapOnly(node, focusable) || labelled.contains(node)) {
         return;
       }
       if (owners[node] case final owner?
@@ -83,7 +84,9 @@ List<String> _tapOnlyControls(WidgetTester tester, List<Finder> exceptions) {
               !_takesPointer(owner) ||
               withParents(owner)
                   .where(excepted.contains)
-                  .any((match) => _isOutermost(node, match, owners))) {
+                  .any(
+                    (match) => _isOutermost(node, match, owners, focusable),
+                  )) {
         return;
       }
       found.add(_describe(node, view.flutterView.devicePixelRatio));
@@ -94,14 +97,60 @@ List<String> _tapOnlyControls(WidgetTester tester, List<Finder> exceptions) {
   return found;
 }
 
-bool _isTapOnly(SemanticsNode node) {
+/// The semantics nodes with a [FocusNode] that can take focus.
+///
+/// The flag of a semantics node is not enough: a [Focus] sets it before it
+/// knows of an [ExcludeFocus] around it.
+Set<SemanticsNode> _focusableNodes() {
+  final attached = {
+    for (final focus in FocusManager.instance.rootScope.descendants)
+      focus.context: focus,
+  };
+  final nodes = <SemanticsNode>{};
+  // A widget can build a control twice with one [FocusNode], which then knows
+  // only one of the two: each [Focus] is read, and not only the nodes.
+  for (final element in find.bySubtype<Focus>().evaluate()) {
+    final widget = element.widget as Focus;
+    final focus = widget.focusNode ?? attached[element];
+    final object = element.findRenderObject();
+    if (object == null ||
+        focus == null ||
+        focus is FocusScopeNode ||
+        !focus.canRequestFocus) {
+      continue;
+    }
+    nodes.addAll([
+      ?nodeOf(object),
+      // The semantics can be declared by a widget inside instead.
+      if (!widget.includeSemantics) ?_onlyNodeIn(object),
+    ]);
+  }
+  return nodes;
+}
+
+/// The outermost semantics node inside [object], if it is only one.
+SemanticsNode? _onlyNodeIn(RenderObject object) {
+  final nodes = <SemanticsNode>[];
+  void visit(RenderObject at) {
+    if (at.debugSemantics case final node?) {
+      nodes.add(node);
+    } else {
+      at.visitChildren(visit);
+    }
+  }
+
+  visit(object);
+  return nodes.length == 1 ? nodes.single : null;
+}
+
+bool _isTapOnly(SemanticsNode node, Set<SemanticsNode> focusable) {
   if (node.isMergedIntoParent || node.isInvisible) {
     return false;
   }
   final data = node.getSemanticsData();
   final flags = data.flagsCollection;
   return data.hasAction(SemanticsAction.tap) &&
-      flags.isFocused == Tristate.none &&
+      (flags.isFocused == Tristate.none || !focusable.contains(node)) &&
       !flags.isHidden &&
       !flags.isLink;
 }
@@ -112,10 +161,13 @@ bool _isOutermost(
   SemanticsNode node,
   RenderObject match,
   Map<SemanticsNode, RenderObject> owners,
+  Set<SemanticsNode> focusable,
 ) {
   for (var at = node.parent; at != null; at = at.parent) {
     final owner = owners[at];
-    if (_isTapOnly(at) && owner != null && withParents(owner).contains(match)) {
+    if (_isTapOnly(at, focusable) &&
+        owner != null &&
+        withParents(owner).contains(match)) {
       return false;
     }
   }
