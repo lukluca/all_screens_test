@@ -328,6 +328,109 @@ void main() {
         textScreen(const Text('abc def ghi jkl', style: style)),
       );
     });
+
+    // A line of this style is 20 high at 1x, 40 at 2x.
+    const sentence = 'abc def ghi jkl mno pqr';
+    final cutByTheBox = <String, (String, Widget)>{
+      'a sentence by a fixed height': (
+        sentence,
+        const SizedBox(height: 40, child: Text(sentence, style: style)),
+      ),
+      'one line by a fixed height': (
+        'abcde',
+        const SizedBox(height: 24, child: Text('abcde', style: style)),
+      ),
+      'one line by the width, with softWrap: false': (
+        'abcdefghij',
+        const Text('abcdefghij', style: style, softWrap: false),
+      ),
+      'one line that fades, with softWrap: false': (
+        'abcdefghij',
+        const Text(
+          'abcdefghij',
+          style: style,
+          softWrap: false,
+          overflow: TextOverflow.fade,
+        ),
+      ),
+      'an ellipsis with no maxLines': (
+        'abcdefghij',
+        const Text(
+          'abcdefghij',
+          style: style,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    };
+    for (final MapEntry(key: name, value: (text, child))
+        in cutByTheBox.entries) {
+      testWidgets('fails at 2x only on a text cut: $name', (tester) async {
+        final screen = textScreen(child);
+        await expectFails(() => expectNoNewTruncation(tester, screen), text);
+        expect(truncatedTexts(tester), [text]);
+
+        await openAtScale(tester, screen, 1);
+        expect(truncatedTexts(tester), isEmpty);
+      });
+    }
+
+    testWidgets('accepts texts cut by their box at 1x too', (tester) async {
+      await expectNoNewTruncation(
+        tester,
+        textScreen(
+          const Column(
+            children: [
+              SizedBox(height: 8, child: Text('abc', style: style)),
+              SizedBox(
+                width: 50,
+                child: Text('abcdefghij', style: style, softWrap: false),
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(truncatedTexts(tester), ['abc', 'abcdefghij']);
+    });
+
+    testWidgets('accepts a text that fits its box exactly at 2x', (
+      tester,
+    ) async {
+      await expectNoNewTruncation(
+        tester,
+        textScreen(
+          const SizedBox(
+            width: 280,
+            height: 28,
+            child: Text(
+              'abcdefghij',
+              style: TextStyle(fontSize: 14, height: 1, letterSpacing: 0),
+              softWrap: false,
+            ),
+          ),
+          width: 280,
+        ),
+      );
+    });
+
+    testWidgets('accepts a text drawn outside its box', (tester) async {
+      await expectNoNewTruncation(
+        tester,
+        textScreen(
+          const SizedBox(
+            height: 24,
+            child: Text('abcde', style: style, overflow: TextOverflow.visible),
+          ),
+        ),
+      );
+    });
+
+    testWidgets('accepts an empty text in a small box', (tester) async {
+      await expectNoNewTruncation(
+        tester,
+        textScreen(const SizedBox(height: 24, child: Text('', style: style))),
+      );
+    });
   });
 
   group('keyboard navigation fails on', () {

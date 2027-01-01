@@ -8,6 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// Registers a test per screen, window and text scale: no text is cut at that
 /// scale that was whole at 1x (WCAG 1.4.4 Resize Text).
 ///
+/// A text is cut when it has more lines than it may have, or when it needs more
+/// height or width than its box has.
+///
 /// Each test opens the screen twice, at 1x and at the scale.
 void testTruncatedText(
   List<ScreenCase> screens, {
@@ -49,15 +52,18 @@ Future<void> expectNoNewTruncation(
 Future<List<String>> _truncatedOnPage(WidgetTester tester) async {
   final cut = <String>[];
   await readParagraphs(tester, allParagraphs, (_, paragraph) {
-    if (paragraph.didExceedMaxLines) {
+    if (_isCut(paragraph)) {
       cut.add(paragraph.text.toPlainText());
     }
   });
   return cut;
 }
 
-/// The texts on screen that do not fit their lines, cut with or without an
-/// ellipsis; a text cut in two places is listed twice.
+/// The texts on screen that do not fit their lines or their box, cut with or
+/// without an ellipsis; a text cut in two places is listed twice.
+///
+/// A text with [TextOverflow.visible] is drawn outside its box, so only its
+/// lines count.
 ///
 /// It does not scroll: a lazy list, such as a `ListView`, has only the texts
 /// near the window.
@@ -65,5 +71,25 @@ List<String> truncatedTexts(WidgetTester tester) => [
   for (final paragraph in tester.renderObjectList<RenderParagraph>(
     allParagraphs,
   ))
-    if (paragraph.didExceedMaxLines) paragraph.text.toPlainText(),
+    if (_isCut(paragraph)) paragraph.text.toPlainText(),
 ];
+
+/// How many logical pixels a text may go over its box: less than this is a
+/// rounding error, or space around the letters.
+const double _tolerance = 1;
+
+bool _isCut(RenderParagraph paragraph) {
+  if (paragraph.text.toPlainText().trim().isEmpty) {
+    return false;
+  }
+  if (paragraph.didExceedMaxLines) {
+    return true;
+  }
+  if (paragraph.overflow == TextOverflow.visible) {
+    return false;
+  }
+  final needed = paragraph.textSize;
+  final box = paragraph.size;
+  return needed.height > box.height + _tolerance ||
+      needed.width > box.width + _tolerance;
+}
