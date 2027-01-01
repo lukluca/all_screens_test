@@ -29,7 +29,8 @@ void testTapTargets(
 /// of the window, except that it measures one as wide as the window, such as a
 /// row of a list, when it is clear of the top and the bottom. A control that is
 /// partly scrolled out of view is measured where it is whole. A
-/// `SelectableText` is a text and not a control, so it is skipped.
+/// `SelectableText` is a text and not a control, so it is skipped. A read-only
+/// `TextField` or `CupertinoTextField` is measured when it has an `onTap`.
 ///
 /// A [guideline] of another type than Flutter's own tap target ones is
 /// evaluated as it is at each scroll position.

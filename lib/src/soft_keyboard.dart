@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:all_screens_test/src/behind_modal.dart';
 import 'package:all_screens_test/src/form_case.dart';
+import 'package:all_screens_test/src/paragraphs.dart';
 import 'package:all_screens_test/src/scroll_through.dart';
 import 'package:all_screens_test/src/settle.dart';
 import 'package:all_screens_test/src/text_fields.dart';
@@ -80,7 +81,8 @@ Rect raiseSoftKeyboard(WidgetTester tester, double height) {
 /// Of a field taller than the part of [visible] in the area it scrolls in, only
 /// the line with the cursor is expected to be visible.
 ///
-/// A field behind a modal, such as a dialog or an open drawer, is skipped. What
+/// A field behind a modal, such as a dialog or an open drawer, is skipped, and
+/// so is one that is hidden but keeps its room, as in the text checks. What
 /// opens while a field is typed into, such as a date picker, is closed instead,
 /// so that the next fields are checked too.
 Future<void> expectFieldsAbove(
@@ -97,7 +99,9 @@ Future<void> expectFieldsAbove(
     for (var i = 0; i < fields.evaluate().length; i++) {
       final element = fields.evaluate().elementAt(i);
       // A tap on a field behind a modal would close the modal.
-      if (!isBehindModal(element) && typedInto.add(element)) {
+      if (!isBehindModal(element) &&
+          !_isHiddenField(element) &&
+          typedInto.add(element)) {
         final what = 'field ${typedInto.length - 1}';
         await _expectFieldAbove(
           tester,
@@ -114,6 +118,17 @@ Future<void> expectFieldsAbove(
   });
   expect(typedInto, isNotEmpty, reason: 'the form has no text field');
 }
+
+/// Whether the part of [field] to type into is hidden, by a parent of [field]
+/// or by what [field] itself builds.
+bool _isHiddenField(Element field) => find
+    .descendant(
+      of: find.byElementPredicate((e) => e == field),
+      matching: find.byType(EditableText),
+      matchRoot: true,
+    )
+    .evaluate()
+    .any(isHidden);
 
 Future<void> _expectFieldAbove(
   WidgetTester tester,
