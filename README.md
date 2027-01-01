@@ -133,7 +133,8 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - `testTapOnlyControls` checks that a control can take focus, not that Tab reaches it or that a key activates it: declare it as a focus stop for the first. It does not report:
   - a link inside a text, made with a recognizer on a `TextSpan`, although Tab does not reach it;
   - a control left out of the semantics, as with `excludeFromSemantics`;
-  - a control with a long press or a drag only;
+  - a control with a double tap (`onDoubleTap`), a long press or a drag only;
+  - a control made with a `Listener`, which the semantics do not know of;
   - a `GestureDetector` that shares its semantics with a `Focus` around it, which may be there for another reason.
 - The on-screen keyboard is only the space it takes, not a real keyboard.
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.

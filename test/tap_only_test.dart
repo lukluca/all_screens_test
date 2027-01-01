@@ -103,6 +103,44 @@ void main() {
       await expectFails(() => expectNoTapOnlyControl(tester), '"Delete"');
     });
 
+    for (final MapEntry(key: name, value: control) in {
+      'button': button('Delete'),
+      'InkWell': const InkWell(onTap: _nothing, child: Text('Delete')),
+      'text field': const TextField(
+        decoration: InputDecoration(labelText: 'Delete'),
+      ),
+    }.entries) {
+      testWidgets('a $name inside an ExcludeFocus, and no other', (
+        tester,
+      ) async {
+        await pumpPage(
+          tester,
+          Column(
+            children: [
+              ExcludeFocus(child: control),
+              button('Copy'),
+            ],
+          ),
+        );
+        final message = await failureOf(() => expectNoTapOnlyControl(tester));
+        expect(message, contains('"Delete"'));
+        expect(message, isNot(contains('"Copy"')));
+      });
+    }
+
+    testWidgets('a button once an ExcludeFocus starts to exclude it', (
+      tester,
+    ) async {
+      Future<void> open({required bool excluding}) => pumpPage(
+        tester,
+        ExcludeFocus(excluding: excluding, child: button('Delete')),
+      );
+      await open(excluding: false);
+      await expectNoTapOnlyControl(tester);
+      await open(excluding: true);
+      await expectFails(() => expectNoTapOnlyControl(tester), '"Delete"');
+    });
+
     testWidgets('a tap declared with Semantics, inside or outside the '
         'GestureDetector', (tester) async {
       for (final control in [
@@ -187,6 +225,41 @@ void main() {
 
     testWidgets('a GestureDetector inside a Focus', (tester) async {
       await pumpPage(tester, Focus(child: _tapOnly('Delete')));
+      await expectNoTapOnlyControl(tester);
+    });
+
+    testWidgets('a button whose FocusNode was made with canRequestFocus: '
+        'false, since the button turns it on', (tester) async {
+      final focus = FocusNode(canRequestFocus: false);
+      addTearDown(focus.dispose);
+      await pumpPage(
+        tester,
+        TextButton(
+          focusNode: focus,
+          onPressed: _nothing,
+          child: const Text('Delete'),
+        ),
+      );
+      await expectTabOrder(tester, [find.text('Delete')]);
+      await expectNoTapOnlyControl(tester);
+    });
+
+    testWidgets('a control that declares its own semantics inside a Focus '
+        'without them', (tester) async {
+      await pumpPage(
+        tester,
+        Center(
+          child: Focus(
+            includeSemantics: false,
+            child: Semantics(
+              container: true,
+              focusable: true,
+              focused: false,
+              child: _tapOnly('Delete'),
+            ),
+          ),
+        ),
+      );
       await expectNoTapOnlyControl(tester);
     });
 
