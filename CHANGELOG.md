@@ -42,9 +42,10 @@ function runs one check on all of them:
   measured too.
 - `testSoftKeyboard`: the fields and the submit button of a `FormCase` stay
   above the on-screen keyboard. Of a field taller than the room left, only the
-  line being typed into has to. The fields behind a modal or an open
-  drawer are skipped, and so are the hidden ones. What a field opens when tapped, such as a date picker, is
-  closed before the next one.
+  line being typed into has to. The fields behind a modal or an open drawer are
+  skipped, and so are the hidden ones. A transparent field that takes taps, such
+  as one over the boxes of a one-time code, is not hidden. What a field opens
+  when tapped, such as a date picker, is closed before the next one.
 - `testMaxWidth` and `testTitlePosition`: widths and titles are consistent. A
   screen with no title is named in `withoutTitle`.
 
@@ -54,7 +55,8 @@ Also:
   included. The README lists the limits.
 - `textFields` takes every type of text field the app has, such as
   `{TextField, CupertinoTextField}`. `testFocusedFieldContrast` and
-  `testSoftKeyboard` fail on a field of a type that is not listed.
+  `testSoftKeyboard` fail on a field of a type that is not listed, unless it is
+  hidden.
 - `testFocusedFieldContrast` and `testMaxWidth` fail when they match on no
   screen at all. `testFoundSomewhere` does the same for an app's own checks.
 - Each check is also an `expect...` function, for a screen that is already open.

@@ -82,9 +82,10 @@ Rect raiseSoftKeyboard(WidgetTester tester, double height) {
 /// the line with the cursor is expected to be visible.
 ///
 /// A field behind a modal, such as a dialog or an open drawer, is skipped, and
-/// so is one that is hidden but keeps its room, as in the text checks. What
-/// opens while a field is typed into, such as a date picker, is closed instead,
-/// so that the next fields are checked too.
+/// so is one that is hidden but keeps its room. One with an opacity of 0 that
+/// takes taps is in use, such as one over the boxes of a one-time code: it is
+/// checked. What opens while a field is typed into, such as a date picker, is
+/// closed instead, so that the next fields are checked too.
 Future<void> expectFieldsAbove(
   WidgetTester tester,
   Finder fields,
@@ -100,7 +101,7 @@ Future<void> expectFieldsAbove(
       final element = fields.evaluate().elementAt(i);
       // A tap on a field behind a modal would close the modal.
       if (!isBehindModal(element) &&
-          !_isHiddenField(element) &&
+          !isHiddenField(element) &&
           typedInto.add(element)) {
         final what = 'field ${typedInto.length - 1}';
         await _expectFieldAbove(
@@ -118,17 +119,6 @@ Future<void> expectFieldsAbove(
   });
   expect(typedInto, isNotEmpty, reason: 'the form has no text field');
 }
-
-/// Whether the part of [field] to type into is hidden, by a parent of [field]
-/// or by what [field] itself builds.
-bool _isHiddenField(Element field) => find
-    .descendant(
-      of: find.byElementPredicate((e) => e == field),
-      matching: find.byType(EditableText),
-      matchRoot: true,
-    )
-    .evaluate()
-    .any(isHidden);
 
 Future<void> _expectFieldAbove(
   WidgetTester tester,
