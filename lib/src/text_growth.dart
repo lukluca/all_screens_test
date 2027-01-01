@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// Registers a test per screen and window: every text grows with the size the
 /// user chose, up to [scale], and none disappears (WCAG 1.4.4 Resize Text).
 ///
+/// Each part of a text with several styles has to grow.
+///
 /// The value of a text field counts as a text, if the screen opens with the
 /// field filled.
 ///
@@ -83,11 +85,10 @@ Future<void> expectTextGrows(
   }
 
   final stuck = [
-    for (final MapEntry(key: text, value: sizes) in before.sizes.entries)
-      if (after.sizes[text] case final larger?)
-        for (var i = 0; i < min(sizes.length, larger.length); i++)
-          if (larger[i] < sizes[i] * scale * 0.99)
-            _growth(text, sizes[i], larger[i], scale),
+    for (final MapEntry(key: text, value: drawn) in before.drawn.entries)
+      if (after.drawn[text] case final larger?)
+        for (var i = 0; i < min(drawn.length, larger.length); i++)
+          ..._stuckParts(text, drawn[i], larger[i], scale),
   ];
   final gone = [for (final text in missing) '"$text": missing at ${scale}x'];
   expect(
@@ -97,17 +98,50 @@ Future<void> expectTextGrows(
   );
 }
 
-String _growth(String text, double before, double after, double scale) =>
-    '"$text": ${before.toStringAsFixed(1)} at 1x, '
-    '${after.toStringAsFixed(1)} at ${scale}x';
+/// A text as drawn, and the font size on screen of each of its characters.
+typedef _Drawn = ({String text, List<double> sizes});
 
-/// Every text on the page, the drawn font sizes of each one that is not inside
-/// a widget of type [mayStopGrowing], smallest first, and whether the whole
-/// page was read.
-Future<({Set<String> texts, Map<String, List<double>> sizes, bool whole})>
+/// Describes each part of [text] that does not grow from [before] to [after].
+///
+/// The sizes are compared one character at a time, since the same text can be
+/// split into other spans at [scale].
+Iterable<String> _stuckParts(
+  String text,
+  _Drawn before,
+  _Drawn after,
+  double scale,
+) sync* {
+  final length = min(before.sizes.length, after.sizes.length);
+  var start = 0;
+  while (start < length) {
+    final size = before.sizes[start];
+    final larger = after.sizes[start];
+    var end = start + 1;
+    while (end < length &&
+        before.sizes[end] == size &&
+        after.sizes[end] == larger) {
+      end++;
+    }
+    final part = before.text.substring(start, end).trim();
+    // Blank space has no letters to read.
+    if (part.isNotEmpty && larger < size * scale * 0.99) {
+      final name = part == before.text.trim()
+          ? '"$text"'
+          : '"$part" in "$text"';
+      yield '$name: ${size.toStringAsFixed(1)} at 1x, '
+          '${larger.toStringAsFixed(1)} at ${scale}x';
+    }
+    start = end;
+  }
+}
+
+/// Every text on the page, how each one that is not inside a widget of type
+/// [mayStopGrowing] is drawn each time it is shown, smallest first, and whether
+/// the whole page was read.
+Future<({Set<String> texts, Map<String, List<_Drawn>> drawn, bool whole})>
 _readTexts(WidgetTester tester, Set<Type> mayStopGrowing) async {
   final texts = <String>{};
-  final sizes = <String, List<double>>{};
+  final drawn = <String, List<_Drawn>>{};
   final whole = await readTexts(tester, visibleTexts, (element) {
     final box = element.renderObject! as RenderBox;
     final text = textOf(box)?.toPlainText() ?? '';
@@ -116,32 +150,56 @@ _readTexts(WidgetTester tester, Set<Type> mayStopGrowing) async {
     }
     texts.add(text);
     if (!isInsideType(element, mayStopGrowing)) {
-      sizes.putIfAbsent(text, () => []).add(_fontSize(box));
+      drawn.putIfAbsent(text, () => []).add(_drawnText(box));
     }
   });
-  for (final list in sizes.values) {
-    list.sort();
+  for (final list in drawn.values) {
+    list.sort(_compareSizes);
   }
-  return (texts: texts, sizes: sizes, whole: whole);
+  return (texts: texts, drawn: drawn, whole: whole);
 }
 
-/// The font size on screen, after the text scale and the parent transforms.
-double _fontSize(RenderBox box) {
-  final text = textOf(box);
-  double? size;
-  text?.visitChildren((span) {
-    size ??= span.style?.fontSize;
-    return size == null;
-  });
-  // A span with no text of its own is not visited, but its children have its
-  // size.
-  size ??= text?.style?.fontSize ?? kDefaultFontSize;
+/// Orders by the size of the first character that differs.
+int _compareSizes(_Drawn a, _Drawn b) {
+  for (var i = 0; i < min(a.sizes.length, b.sizes.length); i++) {
+    final order = a.sizes[i].compareTo(b.sizes[i]);
+    if (order != 0) {
+      return order;
+    }
+  }
+  return a.sizes.length.compareTo(b.sizes.length);
+}
+
+/// The text of [box], with the sizes after the text scale and the parent
+/// transforms.
+_Drawn _drawnText(RenderBox box) {
   final scaler = switch (box) {
     RenderParagraph(:final textScaler) => textScaler,
     RenderEditable(:final textScaler) => textScaler,
     _ => TextScaler.noScaling,
   };
-  return scaler.scale(size!) * _drawnScale(box);
+  final parentScale = _drawnScale(box);
+  final text = StringBuffer();
+  final sizes = <double>[];
+
+  void read(InlineSpan span, double inherited) {
+    final fontSize = span.style?.fontSize ?? inherited;
+    // The text inside a `WidgetSpan` is a paragraph of its own.
+    if (span case TextSpan(text: final own?)) {
+      text.write(own);
+      final size = scaler.scale(fontSize) * parentScale;
+      sizes.addAll(List.filled(own.length, size));
+    }
+    span.visitDirectChildren((child) {
+      read(child, fontSize);
+      return true;
+    });
+  }
+
+  if (textOf(box) case final span?) {
+    read(span, kDefaultFontSize);
+  }
+  return (text: text.toString(), sizes: sizes);
 }
 
 /// How much the parents of [box], such as a `FittedBox`, scale it. When

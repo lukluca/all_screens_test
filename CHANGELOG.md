@@ -26,7 +26,8 @@ function runs one check on all of them:
   of lines or by the size of its box, and grows as drawn on screen, even inside a
   parent that shrinks it, such as a `FittedBox`. A text that loses only the blank
   space around its letters is not cut. `testTextGrowth` reads the value of a text
-  field and a `SelectableText` too.
+  field and a `SelectableText` too, and checks each part of a text with several
+  styles.
   A hidden text that keeps its room, as with `Opacity` or `Visibility.maintain`,
   is not checked.
   A text that disappears at the larger size is reported, unless it is listed in

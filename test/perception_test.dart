@@ -339,6 +339,119 @@ void main() {
       );
     });
 
+    group('of a text with several styles', () {
+      const total = TextSpan(text: 'Total ', style: TextStyle(fontSize: 14));
+      const inherited = TextSpan(text: 'Total ');
+
+      /// A span that undoes the text scale: always 14 on the screen.
+      TextSpan stuck(double scale, [String text = '12']) => TextSpan(
+        text: text,
+        style: TextStyle(fontSize: 14 / scale),
+      );
+
+      ScreenCase screen(List<InlineSpan> Function(double scale) spans) =>
+          _screen(
+            Builder(
+              builder: (context) {
+                final scale = MediaQuery.textScalerOf(context).scale(1);
+                return Text.rich(TextSpan(children: spans(scale)));
+              },
+            ),
+          );
+
+      const message = '"12" in "Total 12": 14.0 at 1x, 14.0 at 2.0x';
+      for (final (name, text, spans) in [
+        ('the last', message, (double scale) => [total, stuck(scale)]),
+        (
+          'the one after an inherited size',
+          message,
+          (double scale) => [inherited, stuck(scale)],
+        ),
+        (
+          'the first',
+          '"12" in "12Total ": 14.0 at 1x, 14.0 at 2.0x',
+          (double scale) => [stuck(scale), total],
+        ),
+        (
+          'a nested one',
+          message,
+          (double scale) => [
+            TextSpan(text: 'Total ', children: [stuck(scale)]),
+          ],
+        ),
+        (
+          'one split only at the larger size',
+          message,
+          (double scale) => scale == 1
+              ? [const TextSpan(text: 'Total 12')]
+              : [inherited, stuck(scale)],
+        ),
+      ]) {
+        testWidgets('fails when $name does not grow', (tester) async {
+          await expectFails(() => expectTextGrows(tester, screen(spans)), text);
+        });
+      }
+
+      testWidgets('names only the part that does not grow', (tester) async {
+        final failure = await failureOf(
+          () =>
+              expectTextGrows(tester, screen((scale) => [total, stuck(scale)])),
+        );
+        expect(failure, isNot(contains('"Total"')));
+      });
+
+      testWidgets('accepts sizes set or inherited that all grow', (
+        tester,
+      ) async {
+        await expectTextGrows(
+          tester,
+          screen(
+            (_) => const [
+              inherited,
+              TextSpan(
+                style: TextStyle(fontSize: 20),
+                children: [
+                  TextSpan(text: '12'),
+                  TextSpan(text: '.50', style: TextStyle(fontSize: 10)),
+                ],
+              ),
+              WidgetSpan(child: Text('EUR')),
+            ],
+          ),
+        );
+      });
+
+      testWidgets('accepts the same text shown with other sizes', (
+        tester,
+      ) async {
+        Widget text(double first, double last) => Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'Total ',
+                style: TextStyle(fontSize: first),
+              ),
+              TextSpan(
+                text: '12',
+                style: TextStyle(fontSize: last),
+              ),
+            ],
+          ),
+        );
+        await expectTextGrows(
+          tester,
+          _screen(Column(children: [text(14, 20), text(14, 10), text(20, 8)])),
+        );
+      });
+
+      testWidgets('accepts blank space that does not grow', (tester) async {
+        await expectTextGrows(
+          tester,
+          screen((scale) => [total, stuck(scale, '  '), total]),
+        );
+      });
+    });
+
     for (final (name, field) in [
       ('text field', _filled('value')),
       ('selectable text', const SelectableText('value', style: _valueStyle)),
