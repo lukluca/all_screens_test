@@ -319,7 +319,7 @@ void main() {
     testWidgets('accepts a text that is cut at 1x too', (tester) async {
       final screen = textScreen(oneLine, width: 100);
       await expectNoNewTruncation(tester, screen);
-      expect(truncatedTexts(tester), ['abcdefghij']);
+      expect(await truncatedTexts(tester), ['abcdefghij']);
     });
 
     testWidgets('accepts a text that wraps', (tester) async {
@@ -368,10 +368,10 @@ void main() {
       testWidgets('fails at 2x only on a text cut: $name', (tester) async {
         final screen = textScreen(child);
         await expectFails(() => expectNoNewTruncation(tester, screen), text);
-        expect(truncatedTexts(tester), [text]);
+        expect(await truncatedTexts(tester), [text]);
 
         await openAtScale(tester, screen, 1);
-        expect(truncatedTexts(tester), isEmpty);
+        expect(await truncatedTexts(tester), isEmpty);
       });
     }
 
@@ -390,7 +390,7 @@ void main() {
           ),
         ),
       );
-      expect(truncatedTexts(tester), ['abc', 'abcdefghij']);
+      expect(await truncatedTexts(tester), ['abc', 'abcdefghij']);
     });
 
     testWidgets('accepts a text that fits its box exactly at 2x', (

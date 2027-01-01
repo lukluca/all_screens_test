@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:all_screens_test/src/scroll_through.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -28,15 +30,15 @@ final Finder visibleParagraphs = find.byElementPredicate(
 Future<bool> readParagraphs(
   WidgetTester tester,
   Finder paragraphs,
-  void Function(Element element, RenderParagraph paragraph) read,
+  FutureOr<void> Function(Element element, RenderParagraph paragraph) read,
 ) async {
   final elements = Set<Element>.identity();
   final places = <_Place>{};
   return await scrollThrough(tester, () async {
-    for (final element in paragraphs.evaluate()) {
+    for (final element in paragraphs.evaluate().toList()) {
       // The place is only looked up for an element not seen yet.
       if (elements.add(element) && places.add(_Place(element))) {
-        read(element, element.renderObject! as RenderParagraph);
+        await read(element, element.renderObject! as RenderParagraph);
       }
     }
   });
