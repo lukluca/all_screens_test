@@ -132,7 +132,8 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - Without `showsFocus`, what an animation changes within 24 pixels of the control is left out, if it repeats within about 3 seconds. One that takes longer, or that a timer drives with no frame scheduled in between, can still count as a visible focus. A focus drawn only where the animation is fails, and needs `showsFocus`.
 - `testFocusedFieldContrast` and `testTextGrowth` check the value of a field only if the screen opens with it filled.
 - `testLayout` and `testLargeText` do not report a text field of a type that is not in `textFields`: they use the types only to go from a label to its whole field.
-- `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do.
+- `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do. It does measure a control as wide as the window, unless it touches the top or the bottom: the first row of a list that starts at the top of the window is skipped.
+- `testTapTargets` measures a control alone in a row of a `ListView` as the whole row, since Flutter merges the two for a screen reader. A 20x20 control is reported in a row 20 high, with the size of the row, but not in a row 48 high.
 - `testTapTargets`, `testScreenReaderNames`, `testFocusedFieldContrast`, `testTextGrowth`, `testTruncatedText`, `testMaxWidth`, `testSoftKeyboard`, `testLayout` and `testLargeText` scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
   - what an area shows only by code, with `NeverScrollableScrollPhysics`;
   - what is more than 50 windows away from where a list opens, since a list can be endless;

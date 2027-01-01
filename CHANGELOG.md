@@ -29,8 +29,9 @@ function runs one check on all of them:
 - `testFocusedFieldContrast`: the label and the value of a focused field are
   readable.
 - `testTapTargets` and `testScreenReaderNames`: every control is large enough
-  and has a name. A control to adjust, such as a `Slider`, needs one too:
-  its value is not a name.
+  and has a name. A control as wide as the window, such as a row of a list with
+  no padding, has its height measured. A control to adjust, such as a `Slider`,
+  needs a name too: its value is not a name.
 - `testSoftKeyboard`: the fields and the submit button of a `FormCase` stay
   above the on-screen keyboard. Of a field taller than the room left, only the
   line being typed into has to. The fields behind a modal or an open
