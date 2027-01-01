@@ -113,7 +113,11 @@ Future<void> _expectFieldContrast(
   }
   final value = tester.state<EditableTextState>(editableText).renderEditable;
   final text = value.text?.toPlainText() ?? '';
-  if (text.trim().isEmpty) {
+  final shown = find
+      .descendant(of: field, matching: visibleTexts)
+      .evaluate()
+      .any((element) => element.renderObject == value);
+  if (text.trim().isEmpty || !shown) {
     return;
   }
   expect(

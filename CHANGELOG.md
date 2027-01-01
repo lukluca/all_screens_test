@@ -26,6 +26,8 @@ function runs one check on all of them:
   parent that shrinks it, such as a `FittedBox`. A text that loses only the blank
   space around its letters is not cut. `testTextGrowth` reads the value of a text
   field and a `SelectableText` too.
+  A hidden text that keeps its room, as with `Opacity` or `Visibility.maintain`,
+  is not checked.
   A text that disappears at the larger size is reported, unless it is listed in
   `mayDisappear`. The texts inside the widgets in `mayStopGrowing`, such as
   `{AppBar, NavigationBar}`, may grow less: Material limits them.

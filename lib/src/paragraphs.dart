@@ -6,12 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Finds every text that is built, icons included.
-final Finder allParagraphs = find.byElementPredicate(
-  (element) =>
-      element is RenderObjectElement && element.renderObject is RenderParagraph,
-);
-
 /// Finds the visible texts that are built, without icons.
 final Finder visibleParagraphs = find.byElementPredicate(_isVisibleParagraph);
 
@@ -22,7 +16,7 @@ final Finder visibleTexts = find.byElementPredicate(
       _isVisibleParagraph(element) ||
       element is RenderObjectElement &&
           element.renderObject is RenderEditable &&
-          !_isTransparent(element.renderObject),
+          !_isHidden(element),
 );
 
 /// The text that [object] draws, if it is a paragraph or the value of a field.
@@ -33,8 +27,8 @@ InlineSpan? textOf(RenderObject? object) => switch (object) {
 };
 
 /// Calls [read] once on each of the [texts] of the open screen, such as
-/// [allParagraphs] or [visibleTexts], scrolling through the page to reach them
-/// all.
+/// [visibleParagraphs] or [visibleTexts], scrolling through the page to reach
+/// them all.
 ///
 /// Each one is read where it is first found: on the screen as it opened, then
 /// from the start of each scrolling area on. Returns whether the whole page was
@@ -100,14 +94,46 @@ bool _isVisibleParagraph(Element element) =>
     element is RenderObjectElement &&
     element.renderObject is RenderParagraph &&
     element.findAncestorWidgetOfExactType<Icon>() == null &&
-    !_isTransparent(element.renderObject);
+    !_isHidden(element);
 
-bool _isTransparent(RenderObject object) {
-  for (RenderObject? node = object; node != null; node = node.parent) {
-    if (node is RenderOpacity && node.opacity == 0 ||
-        node is RenderAnimatedOpacity && node.opacity.value == 0) {
+/// Whether a parent keeps the room of [element] without drawing it, with an
+/// opacity of 0 or with a `Visibility`.
+///
+/// What takes no room, such as the child of an `Offstage`, is not found at all.
+bool _isHidden(RenderObjectElement element) {
+  final parents = Set<RenderObject>.identity();
+  for (
+    RenderObject? node = element.renderObject;
+    node != null;
+    node = node.parent
+  ) {
+    if (_isTransparent(node)) {
       return true;
     }
+    parents.add(node);
   }
-  return false;
+  var hidden = false;
+  element.visitAncestorElements((ancestor) {
+    // The child of an `OverlayPortal` is drawn elsewhere: not by this parent.
+    hidden =
+        _hidesItsChild(ancestor.widget) &&
+        parents.contains(ancestor.renderObject);
+    return !hidden;
+  });
+  return hidden;
 }
+
+bool _isTransparent(RenderObject object) => switch (object) {
+  RenderOpacity(:final opacity) => opacity == 0,
+  RenderSliverOpacity(:final opacity) => opacity == 0,
+  RenderAnimatedOpacityMixin(:final opacity) => opacity.value == 0,
+  _ => false,
+};
+
+/// Without `maintainSize` the child is offstage, or the replacement is shown.
+bool _hidesItsChild(Widget widget) => switch (widget) {
+  Visibility(:final visible, :final maintainSize) => !visible && maintainSize,
+  SliverVisibility(:final visible, :final maintainSize) =>
+    !visible && maintainSize,
+  _ => false,
+};
