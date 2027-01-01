@@ -2,6 +2,7 @@
 // marks as for tests only: this package runs in tests.
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 
+import 'package:all_screens_test/src/tolerance.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -55,8 +56,8 @@ List<String> _smallTapTargets(
         return;
       }
       final size = rect.size / pixelRatio;
-      if (size.width < guideline.size.width - _tolerance ||
-          size.height < guideline.size.height - _tolerance) {
+      if (size.width < guideline.size.width - tolerance ||
+          size.height < guideline.size.height - tolerance) {
         small.add(
           '$node: expected tap target size of at least ${guideline.size}, '
           'but found $size\nSee also: ${guideline.link}',
@@ -95,10 +96,10 @@ Rect _rectInWindow(SemanticsNode node) {
 }
 
 bool _touchesEdge(Rect rect, Rect window) =>
-    rect.left <= window.left + _tolerance ||
-    rect.top <= window.top + _tolerance ||
-    rect.right >= window.right - _tolerance ||
-    rect.bottom >= window.bottom - _tolerance;
+    rect.left <= window.left + tolerance ||
+    rect.top <= window.top + tolerance ||
+    rect.right >= window.right - tolerance ||
+    rect.bottom >= window.bottom - tolerance;
 
 /// Whether a scrolling area around [object], or a header pinned in it, cuts a
 /// part of it.
@@ -112,10 +113,10 @@ bool _isPartlyScrolledOut(RenderObject object) {
         object.semanticBounds,
       );
       if (clip != null &&
-          (rect.left < clip.left - _tolerance ||
-              rect.top < clip.top - _tolerance ||
-              rect.right > clip.right + _tolerance ||
-              rect.bottom > clip.bottom + _tolerance)) {
+          (rect.left < clip.left - tolerance ||
+              rect.top < clip.top - tolerance ||
+              rect.right > clip.right + tolerance ||
+              rect.bottom > clip.bottom + tolerance)) {
         return true;
       }
     }
@@ -123,5 +124,3 @@ bool _isPartlyScrolledOut(RenderObject object) {
   }
   return false;
 }
-
-const _tolerance = 0.001;
