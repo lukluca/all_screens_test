@@ -95,11 +95,18 @@ Rect _rectInWindow(SemanticsNode node) {
   return rect;
 }
 
-bool _touchesEdge(Rect rect, Rect window) =>
-    rect.left <= window.left + tolerance ||
-    rect.top <= window.top + tolerance ||
-    rect.right >= window.right - tolerance ||
-    rect.bottom >= window.bottom - tolerance;
+/// Whether an edge of [window] may cut [rect], so that its size is not known.
+///
+/// What goes from the left edge to the right one is as wide as it can be, and
+/// its height is whole: such is a row of a `ListView` with no padding, which
+/// takes the tap of the control inside it.
+bool _touchesEdge(Rect rect, Rect window) {
+  final left = rect.left <= window.left + tolerance;
+  final right = rect.right >= window.right - tolerance;
+  return left != right ||
+      rect.top <= window.top + tolerance ||
+      rect.bottom >= window.bottom - tolerance;
+}
 
 /// Whether a scrolling area around [object], or a header pinned in it, cuts a
 /// part of it.

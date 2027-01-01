@@ -483,6 +483,71 @@ void main() {
       await expectSmall(tester);
     });
 
+    // A list merges the tap of a control into its row, here as wide as the
+    // window.
+    group('in a list with no padding', () {
+      Widget list(List<Widget> rows) =>
+          ListView(padding: EdgeInsets.zero, children: rows);
+
+      for (final top in [100.0, 2000.0]) {
+        testWidgets('fails on a small target $top down', (tester) async {
+          setViewport(tester, phonePortrait);
+          await pumpPage(
+            tester,
+            list([
+              SizedBox(height: top),
+              Center(child: target(20)),
+              const SizedBox(height: 10),
+            ]),
+          );
+          await expectFails(
+            () => expectTapTargets(tester),
+            'but found Size(390.0, 20.0)',
+          );
+        });
+      }
+
+      testWidgets('accepts large rows cut by the window', (tester) async {
+        setViewport(tester, phonePortrait);
+        await pumpPage(
+          tester,
+          list([for (var i = 0; i < 60; i++) Center(child: target(48))]),
+        );
+        await expectTapTargets(tester);
+      });
+
+      testWidgets('accepts large rows cut by a bar', (tester) async {
+        setViewport(tester, phonePortrait);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              appBar: AppBar(toolbarHeight: 61),
+              bottomNavigationBar: const SizedBox(height: 50),
+              body: list([
+                for (var i = 0; i < 60; i++) Center(child: target(48)),
+              ]),
+            ),
+          ),
+        );
+        await expectTapTargets(tester);
+      });
+
+      // As the README says.
+      testWidgets('skips a small first row at the top of the window, and '
+          'measures the row, not the control', (tester) async {
+        setViewport(tester, phonePortrait);
+        await pumpPage(
+          tester,
+          list([
+            Center(child: target(20)),
+            SizedBox(height: 48, child: Center(child: target(20))),
+            const SizedBox(height: 2000),
+          ]),
+        );
+        await expectTapTargets(tester);
+      });
+    });
+
     // Every position cuts some of them, at both ends of the area.
     final large = [for (var i = 0; i < 60; i++) Center(child: target(48))];
 

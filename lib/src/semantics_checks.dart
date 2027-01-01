@@ -25,9 +25,12 @@ void testTapTargets(
 /// through the page to reach them all.
 ///
 /// As Flutter's guidelines do, it skips links and controls that touch the edge
-/// of the window. A control that is partly scrolled out of view is measured
-/// where it is whole. A [guideline] of another type than Flutter's own
-/// tap target ones is evaluated as it is at each scroll position.
+/// of the window, except that it measures one as wide as the window, such as a
+/// row of a list, when it is clear of the top and the bottom. A control that is
+/// partly scrolled out of view is measured where it is whole.
+///
+/// A [guideline] of another type than Flutter's own tap target ones is
+/// evaluated as it is at each scroll position.
 Future<void> expectTapTargets(
   WidgetTester tester, {
   AccessibilityGuideline guideline = androidTapTargetGuideline,
