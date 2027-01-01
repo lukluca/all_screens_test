@@ -99,7 +99,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
   ```
 
   On a desktop platform the field of the menu takes focus too, right after the button: declare `find.widgetWithText(TextField, 'Size')` as the next stop. Widget tests run as Android unless they set another platform.
-- **A modal**, such as a dialog or a bottom sheet, names the widget that contains it: `ScreenCase(..., modal: AlertDialog)`, or `modal: BottomSheet` for one opened by `showModalBottomSheet`. Focus must then stay inside it. Different kinds of modal go in the same list.
+- **A modal**, such as a dialog or a bottom sheet, names the widget that contains it: `ScreenCase(..., modal: AlertDialog)`, or `modal: BottomSheet` for one opened by `showModalBottomSheet`. It must be on the screen, and focus must stay inside it. Different kinds of modal go in the same list.
 - **A form in a modal or in an open drawer:** `testSoftKeyboard` and `testFocusedFieldContrast` skip the text fields of the page behind it.
 - **Widget types** are given by the app (`textFields`, `modal`), so the package works with any design system and depends only on Flutter.
 - **Several types of text field** are listed together: `textFields: {TextField, CupertinoTextField}`. `testFocusedFieldContrast` and `testSoftKeyboard` fail on a field of a type that is not listed, instead of skipping it. A `SelectableText` counts as a field for the contrast, and the keyboard check leaves read-only fields of other types out.

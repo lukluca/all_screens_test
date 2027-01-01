@@ -414,11 +414,20 @@ Future<void> expectFocusShown(
 
 /// Presses Tab [presses] times, and expects focus to stay inside a [dialog].
 /// A dialog with no control to focus passes.
+///
+/// Fails when no widget of the exact type [dialog] is on the screen.
 Future<void> expectFocusStaysIn(
   WidgetTester tester,
   Type dialog, {
   int presses = 12,
 }) async {
+  expect(
+    find.byType(dialog),
+    findsWidgets,
+    reason:
+        'no $dialog is on the screen: the modal did not open, or has another '
+        'type',
+  );
   for (var i = 0; i < presses; i++) {
     await pressTab(tester);
     if (!_isOnControl) {

@@ -10,7 +10,8 @@ function runs one check on all of them:
   of a control, or as the app asks with `showsFocus`. An animation near the
   control, such as a progress indicator, does not count. Focus stays inside a
   modal case, which names the widget that contains it, such as
-  `modal: AlertDialog` or `modal: BottomSheet`.
+  `modal: AlertDialog` or `modal: BottomSheet`. A modal that is not on the
+  screen fails.
 - `testFocusInView`: the focused control is not hidden.
 - The keyboard checks support a control built twice with one focus node and drawn
   once, such as the button of a Material `DropdownMenu`. A focus stop whose
