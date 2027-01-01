@@ -144,4 +144,45 @@ void main() {
       ),
     );
   });
+
+  for (final (what, control, check) in [
+    (
+      'the submit button',
+      find.byType(TextButton),
+      (WidgetTester tester, Rect visible) =>
+          expectScrollsInto(tester, find.byType(TextButton), visible),
+    ),
+    (
+      'field 0',
+      find.byType(TextField),
+      (WidgetTester tester, Rect visible) => _check(tester, visible)(),
+    ),
+  ]) {
+    testWidgets('$what may be out by a rounding error, not by half a pixel', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _page([
+          const SizedBox(height: 50),
+          const TextField(),
+          TextButton(onPressed: () {}, child: const Text('Send')),
+        ]),
+      );
+      final rect = tester.getRect(control);
+      // With room to spare on the other side: of a field taller than the area,
+      // only the line would be checked.
+      Rect cutAbove(double by) =>
+          Rect.fromLTRB(0, rect.top + by, 800, rect.bottom + 100);
+      Rect cutBelow(double by) =>
+          Rect.fromLTRB(0, rect.top - 50, 800, rect.bottom - by);
+
+      const roundingError = 1e-12;
+      expect(cutAbove(roundingError).top, greaterThan(rect.top));
+      expect(cutBelow(roundingError).bottom, lessThan(rect.bottom));
+      for (final cut in [cutAbove, cutBelow]) {
+        await check(tester, cut(roundingError));
+        await expectFails(() => check(tester, cut(0.5)), '$what is at');
+      }
+    });
+  }
 }

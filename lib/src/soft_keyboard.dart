@@ -4,6 +4,7 @@ import 'package:all_screens_test/src/form_case.dart';
 import 'package:all_screens_test/src/scroll_through.dart';
 import 'package:all_screens_test/src/settle.dart';
 import 'package:all_screens_test/src/text_fields.dart';
+import 'package:all_screens_test/src/tolerance.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -239,7 +240,8 @@ Future<void> expectScrollsInto(
 
 void _expectInside(Rect rect, Rect visible, String what, Widget widget) =>
     expect(
-      rect.top >= visible.top && rect.bottom <= visible.bottom,
+      rect.top >= visible.top - tolerance &&
+          rect.bottom <= visible.bottom + tolerance,
       isTrue,
       reason:
           '$what is at $rect, not inside the area above the keyboard '

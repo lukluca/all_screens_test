@@ -835,6 +835,26 @@ void main() {
       'Expected',
     );
   });
+
+  testWidgets('the title check accepts a rounding error, not half a pixel', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      const Column(
+        children: [SizedBox(height: 0.1), SizedBox(height: 0.2), Text('T')],
+      ),
+    );
+    final title = find.text('T');
+    expect(tester.getTopLeft(title).dy, isNot(0.3));
+    expectTitleAt(tester, title, 0.3);
+    for (final top in [-0.2, 0.8]) {
+      await expectFails(
+        () async => expectTitleAt(tester, title, top),
+        'Expected',
+      );
+    }
+  });
 }
 
 /// Moves [child] far down once it has focus.

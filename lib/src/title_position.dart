@@ -1,4 +1,5 @@
 import 'package:all_screens_test/src/screen_case.dart';
+import 'package:all_screens_test/src/tolerance.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,5 +40,8 @@ void testTitlePosition(
 /// window's safe area.
 void expectTitleAt(WidgetTester tester, Finder title, double top) {
   final safeTop = tester.view.padding.top / tester.view.devicePixelRatio;
-  expect(tester.getTopLeft(title.first).dy, safeTop + top);
+  expect(
+    tester.getTopLeft(title.first).dy,
+    moreOrLessEquals(safeTop + top, epsilon: tolerance),
+  );
 }
