@@ -12,7 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// A text is cut when it has more lines than it may have, or when it needs more
 /// height or width than its box has. Blank space above and below the letters
-/// does not count as height.
+/// does not count as height. A text hidden with an opacity of 0 or with a
+/// `Visibility` is left out.
 ///
 /// Each test opens the screen twice, at 1x and at the scale.
 void testTruncatedText(
@@ -54,7 +55,7 @@ Future<void> expectNoNewTruncation(
 /// The texts of the whole page that [truncatedTexts] lists.
 Future<List<String>> _truncatedOnPage(WidgetTester tester) async {
   final cut = <String>[];
-  await readTexts(tester, allParagraphs, (element) async {
+  await readTexts(tester, visibleParagraphs, (element) async {
     final paragraph = element.renderObject! as RenderParagraph;
     if (await _isCut(tester, paragraph)) {
       cut.add(paragraph.text.toPlainText());
@@ -63,8 +64,8 @@ Future<List<String>> _truncatedOnPage(WidgetTester tester) async {
   return cut;
 }
 
-/// The texts on screen that do not fit their lines or their box, cut with or
-/// without an ellipsis; a text cut in two places is listed twice.
+/// The visible texts on screen that do not fit their lines or their box, cut
+/// with or without an ellipsis; a text cut in two places is listed twice.
 ///
 /// A text with [TextOverflow.visible] is drawn outside its box, so only its
 /// lines count.
@@ -73,7 +74,7 @@ Future<List<String>> _truncatedOnPage(WidgetTester tester) async {
 /// near the window.
 Future<List<String>> truncatedTexts(WidgetTester tester) async => [
   for (final paragraph
-      in tester.renderObjectList<RenderParagraph>(allParagraphs).toList())
+      in tester.renderObjectList<RenderParagraph>(visibleParagraphs).toList())
     if (await _isCut(tester, paragraph)) paragraph.text.toPlainText(),
 ];
 
