@@ -114,6 +114,34 @@ void main() {
     });
   });
 
+  group('a field of a type that is not given, not drawn,', () {
+    Future<void> check(WidgetTester tester, Widget field) async {
+      await pumpPage(tester, Column(children: [_material, field]));
+      await expectNoOtherTextFields(tester, {TextField});
+    }
+
+    testWidgets('is left out in a Visibility', (tester) async {
+      await check(
+        tester,
+        Visibility.maintain(visible: false, child: _cupertino()),
+      );
+    });
+
+    testWidgets('is left out when it does not take taps', (tester) async {
+      await check(
+        tester,
+        IgnorePointer(child: Opacity(opacity: 0, child: _cupertino())),
+      );
+    });
+
+    testWidgets('is reported when it takes taps', (tester) async {
+      await expectFails(
+        () => check(tester, Opacity(opacity: 0, child: _cupertino())),
+        'CupertinoTextField',
+      );
+    });
+  });
+
   testWidgets('a field inside another given type is found once', (
     tester,
   ) async {

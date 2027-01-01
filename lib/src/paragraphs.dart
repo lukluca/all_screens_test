@@ -100,14 +100,40 @@ bool _isVisibleParagraph(Element element) =>
 /// opacity of 0 or with a `Visibility`.
 ///
 /// What takes no room, such as the child of an `Offstage`, is not found at all.
-bool isHidden(Element element) {
-  final parents = Set<RenderObject>.identity();
+bool isHidden(Element element) =>
+    _renderObjectsFrom(element).any(_isTransparent) ||
+    _isInHidingVisibility(element);
+
+/// Whether [field] is hidden, or what it builds to type into is, so that the
+/// user cannot type into it.
+///
+/// Unlike a text, a field with an opacity of 0 is in use as long as it takes
+/// taps, such as one over the boxes that show the digits of a one-time code.
+bool isHiddenField(Element field) => find
+    .descendant(
+      of: find.byElementPredicate((e) => e == field),
+      matching: find.byType(EditableText),
+      matchRoot: true,
+    )
+    .evaluate()
+    .any(
+      (editable) =>
+          _isInHidingVisibility(editable) ||
+          _renderObjectsFrom(editable).any(_isTransparent) &&
+              _renderObjectsFrom(editable).any(_ignoresTaps),
+    );
+
+/// The render object of [element], then its parents.
+Iterable<RenderObject> _renderObjectsFrom(Element element) sync* {
   for (var node = element.renderObject; node != null; node = node.parent) {
-    if (_isTransparent(node)) {
-      return true;
-    }
-    parents.add(node);
+    yield node;
   }
+}
+
+/// Whether a `Visibility` that is not visible keeps the room of [element].
+bool _isInHidingVisibility(Element element) {
+  final parents = Set<RenderObject>.identity()
+    ..addAll(_renderObjectsFrom(element));
   var hidden = false;
   element.visitAncestorElements((ancestor) {
     // The child of an `OverlayPortal` is drawn elsewhere: not by this parent.
@@ -123,6 +149,14 @@ bool _isTransparent(RenderObject object) => switch (object) {
   RenderOpacity(:final opacity) => opacity == 0,
   RenderSliverOpacity(:final opacity) => opacity == 0,
   RenderAnimatedOpacityMixin(:final opacity) => opacity.value == 0,
+  _ => false,
+};
+
+/// Whether [object] keeps the taps from what is inside it.
+bool _ignoresTaps(RenderObject object) => switch (object) {
+  RenderIgnorePointer(:final ignoring) => ignoring,
+  RenderSliverIgnorePointer(:final ignoring) => ignoring,
+  RenderAbsorbPointer(:final absorbing) => absorbing,
   _ => false,
 };
 

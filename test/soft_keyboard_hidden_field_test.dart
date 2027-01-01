@@ -14,7 +14,26 @@ final _ways = <String, _Hide>{
     ignoring: !shown,
     child: Opacity(opacity: shown ? 1 : 0, child: field),
   ),
+  'AbsorbPointer': (field, {required shown}) => Opacity(
+    opacity: shown ? 1 : 0,
+    child: AbsorbPointer(absorbing: !shown, child: field),
+  ),
 };
+
+/// A box per digit of a one-time code, with a transparent field over them.
+Widget _codeField([TextEditingController? controller]) => Stack(
+  children: [
+    Row(
+      children: [
+        for (var i = 0; i < 6; i++)
+          const SizedBox(width: 40, height: 48, child: Placeholder()),
+      ],
+    ),
+    Positioned.fill(
+      child: Opacity(opacity: 0, child: TextField(controller: controller)),
+    ),
+  ],
+);
 
 /// A field of the app that hides itself.
 class _AppField extends StatelessWidget {
@@ -92,6 +111,27 @@ void main() {
       });
     });
   }
+
+  testWidgets('a transparent field that takes taps is typed into', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await _expectAbove(
+      tester,
+      top: _codeField(controller),
+      bottom: const SizedBox(),
+    );
+    expect(controller.text, 'typed text');
+  });
+
+  testWidgets('a transparent field that takes taps is reported under the '
+      'keyboard', (tester) async {
+    await expectFails(
+      () => _expectAbove(tester, top: const TextField(), bottom: _codeField()),
+      'field 1 is at',
+    );
+  });
 
   testWidgets('a field that hides itself is skipped', (tester) async {
     await _expectAbove(
