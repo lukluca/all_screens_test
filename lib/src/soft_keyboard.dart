@@ -178,18 +178,25 @@ Future<void> _closeOpenedOver(
   }
 }
 
-/// The innermost navigator around [field] with something to close over it: a
-/// route, or what closes with the back button inside a route, as a drawer does.
+/// The navigator around [field] with something to close over it: a route, or
+/// else what closes with the back button inside a route, as a drawer does.
+///
+/// Routes come first, in any navigator: [field] may itself be in a drawer,
+/// which has to stay open when a dialog of an outer navigator is over it.
 NavigatorState? _navigatorToPop(Element field) {
+  NavigatorState? withDrawer;
   var route = ModalRoute.of(field);
   while (route != null) {
     final navigator = route.navigator;
-    if (!route.isCurrent || route.willHandlePopInternally) {
+    if (!route.isCurrent) {
       return navigator;
+    }
+    if (route.willHandlePopInternally) {
+      withDrawer ??= navigator;
     }
     route = navigator == null ? null : ModalRoute.of(navigator.context);
   }
-  return null;
+  return withDrawer;
 }
 
 /// Whether [field] cannot be whole in [visible], or in an area it scrolls in,
