@@ -1,4 +1,5 @@
 import 'package:all_screens_test/src/each_screen.dart';
+import 'package:all_screens_test/src/focused_control.dart';
 import 'package:all_screens_test/src/keyboard_navigation.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/settle.dart';
@@ -48,34 +49,11 @@ Future<void> expectFocusInView(
       opensKeyboard ? keyboardHeight : 0,
     );
     await settle(tester);
+    final control = focusedControl(tester, focus);
     expect(
-      _isInView(tester, focus, visible),
+      receivesTap(tester, control, within: visible),
       isTrue,
-      reason: 'Tab $i: $focus at ${focus.rect} is hidden',
+      reason: 'Tab $i: $focus at ${control.rect} is hidden',
     );
   }
 }
-
-/// Whether one of a grid of points of the control with [focus], inside
-/// [visible], is hit by a tap.
-bool _isInView(WidgetTester tester, FocusNode focus, Rect visible) {
-  final shown = focus.rect.intersect(visible);
-  if (shown.width <= 0 || shown.height <= 0) {
-    return false;
-  }
-  final control = focus.context!.findRenderObject()!;
-  for (var x = 1; x < _gridSize; x++) {
-    for (var y = 1; y < _gridSize; y++) {
-      final point =
-          shown.topLeft +
-          Offset(shown.width * x / _gridSize, shown.height * y / _gridSize);
-      final hit = tester.hitTestOnBinding(point);
-      if (hit.path.any((entry) => entry.target == control)) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
-const _gridSize = 10;

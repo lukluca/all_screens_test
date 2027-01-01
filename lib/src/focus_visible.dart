@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:all_screens_test/src/focused_control.dart';
 import 'package:all_screens_test/src/keyboard_navigation.dart';
 import 'package:all_screens_test/src/pixels.dart';
 import 'package:all_screens_test/src/settle.dart';
@@ -30,10 +31,10 @@ Future<void> expectFocusVisible(
     if (focus == null || focus is FocusScopeNode) {
       fail('Tab $i reached no control: $focus');
     }
-    await _scrollIntoView(focus.context!);
+    await _scrollIntoView(focusedControl(tester, focus).element);
     await settle(tester);
 
-    final area = focus.rect.inflate(margin);
+    final area = focusedControl(tester, focus).rect.inflate(margin);
     Future<Picture?> draw() =>
         drawnPixels(tester, area, zoom: tester.view.devicePixelRatio);
 

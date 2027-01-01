@@ -89,6 +89,16 @@ bool showsRing(BuildContext context) {
 Do not only check that the ring exists, as in `context.findAncestorWidgetOfExactType<FocusRing>() != null`: it is in the tree with or without focus, so the test would pass even if it were never drawn.
 
 - **A screen with no controls**, such as a splash screen, has `focusStops: const []`: Tab must then reach nothing.
+- **A `DropdownMenu`** builds its label and its button twice and draws them once, so `find.text('Size')` and `find.byType(IconButton)` match two widgets, and a focus stop must match one. The copy that is not drawn is outside the `TextField` of the menu. Find the button inside it:
+
+  ```dart
+  () => find.descendant(
+    of: find.widgetWithText(TextField, 'Size'),
+    matching: find.byType(IconButton),
+  ),
+  ```
+
+  On a desktop platform the field of the menu takes focus too, right after the button: declare `find.widgetWithText(TextField, 'Size')` as the next stop. Widget tests run as Android unless they set another platform.
 - **A modal**, such as a dialog or a bottom sheet, names the widget that contains it: `ScreenCase(..., modal: AlertDialog)`, or `modal: BottomSheet` for one opened by `showModalBottomSheet`. Focus must then stay inside it. Different kinds of modal go in the same list.
 - **Widget types** are given by the app (`textFields`, `modal`), so the package works with any design system and depends only on Flutter.
 - **Several types of text field** are listed together: `textFields: {TextField, CupertinoTextField}`. `testFocusedFieldContrast` and `testSoftKeyboard` fail on a field of a type that is not listed, instead of skipping it. A `SelectableText` counts as a field for the contrast, and the keyboard check leaves read-only fields of other types out.

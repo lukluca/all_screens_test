@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:all_screens_test/src/focus_visible.dart';
+import 'package:all_screens_test/src/focused_control.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/services.dart';
@@ -91,18 +92,28 @@ Future<void> pressTab(WidgetTester tester, {bool shift = false}) async {
 /// centre lies inside the focused node's rectangle, or `null`.
 ///
 /// When several do, the one closest in size to the focused node is returned.
+///
+/// Fails when one of [stops] matches more than one widget.
 int? focusedStop(WidgetTester tester, List<Finder> stops) {
   final focus = FocusManager.instance.primaryFocus;
   if (focus == null || !focus.hasPrimaryFocus) {
     return null;
   }
-  final rect = focus.rect;
+  final rect = focusedControl(tester, focus).rect;
   final focusArea = rect.width * rect.height;
   int? best;
   var bestGap = double.infinity;
   for (var i = 0; i < stops.length; i++) {
-    if (stops[i].evaluate().isEmpty ||
-        !rect.contains(tester.getCenter(stops[i]))) {
+    final matches = stops[i].evaluate().length;
+    if (matches > 1) {
+      fail(
+        '${_nameOf(stops, i)} matches $matches widgets, and must match one. '
+        'Some widgets build a part of themselves twice and draw it once, such '
+        "as the label and the button of Material's DropdownMenu: find the "
+        'button inside its TextField, with find.descendant',
+      );
+    }
+    if (matches == 0 || !rect.contains(tester.getCenter(stops[i]))) {
       continue;
     }
     final stopRect = tester.getRect(stops[i]);
@@ -270,7 +281,7 @@ Future<int?> _tabToStop(
   if (stop != null || !_isOnControl) {
     return stop;
   }
-  await Scrollable.ensureVisible(_focus!.context!);
+  await Scrollable.ensureVisible(focusedControl(tester, _focus!).element);
   await tester.pump();
   return focusedStop(tester, stops);
 }
@@ -396,7 +407,8 @@ Future<void> expectFocusShown(
   for (var i = 0; i < stopCount; i++) {
     await pressTab(tester);
     final focus = FocusManager.instance.primaryFocus!;
-    expect(showsFocus(focus.context!), isTrue, reason: 'Tab $i: $focus');
+    final control = focusedControl(tester, focus).element;
+    expect(showsFocus(control), isTrue, reason: 'Tab $i: $focus');
   }
 }
 

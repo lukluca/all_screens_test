@@ -11,6 +11,22 @@ Future<void> pumpPage(WidgetTester tester, Widget body) async {
 /// A text button called [label].
 Widget button(String label) => TextButton(onPressed: () {}, child: Text(label));
 
+/// A dropdown menu called [label].
+Widget dropdown(String label) => DropdownMenu<int>(
+  label: Text(label),
+  dropdownMenuEntries: const [
+    DropdownMenuEntry(value: 1, label: 'Small'),
+    DropdownMenuEntry(value: 2, label: 'Large'),
+  ],
+);
+
+/// The button of the [dropdown] called [label]. The menu builds a second one,
+/// not drawn, outside its field.
+Finder dropdownButton(String label) => find.descendant(
+  of: find.widgetWithText(TextField, label),
+  matching: find.byType(IconButton),
+);
+
 /// A scrolling form with a title, two fields and a submit button.
 final formScreen = ScreenCase(
   'form',
