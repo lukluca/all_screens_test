@@ -7,6 +7,7 @@ import 'package:all_screens_test/src/paragraphs.dart';
 import 'package:all_screens_test/src/pixels.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/scroll_through.dart';
+import 'package:all_screens_test/src/shown.dart';
 import 'package:all_screens_test/src/text_fields.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/rendering.dart';
@@ -50,7 +51,8 @@ void testFocusedFieldContrast(
 
 /// Gives focus to each of [fields], and expects its texts to have a contrast
 /// of at least [minimumRatio], scrolling through the page to reach them all. A
-/// field that cannot take focus, or that is behind a dialog, is skipped.
+/// field that cannot take focus is skipped, and so is a text with something
+/// over it wherever the page is scrolled to, such as one behind a dialog.
 Future<void> expectFocusedFieldContrast(
   WidgetTester tester,
   Finder fields, {
@@ -96,13 +98,22 @@ Future<void> _expectFieldContrast(
   }
   await tester.ensureVisible(field);
   await _pumpAnimations(tester);
-  if (field.hitTestable().evaluate().isEmpty) {
-    return;
-  }
+  final control = tester.renderObject(field);
   final texts = find.descendant(of: field, matching: visibleParagraphs);
-  for (final paragraph in tester.renderObjectList<RenderParagraph>(texts)) {
+  for (final element in texts.evaluate().toList()) {
+    final paragraph = element.renderObject! as RenderParagraph;
     final text = paragraph.text.toPlainText();
-    if (text.trim().isEmpty) {
+    if (text.trim().isEmpty ||
+        !await _isReadable(
+          tester,
+          element,
+          () => isUncovered(
+            tester,
+            control,
+            paragraph,
+            Offset.zero & paragraph.size,
+          ),
+        )) {
       continue;
     }
     expect(
@@ -117,7 +128,13 @@ Future<void> _expectFieldContrast(
       .descendant(of: field, matching: visibleTexts)
       .evaluate()
       .any((element) => element.renderObject == value);
-  if (text.trim().isEmpty || !shown) {
+  if (text.trim().isEmpty ||
+      !shown ||
+      !await _isReadable(
+        tester,
+        tester.element(field),
+        () => isUncovered(tester, control, value, _lettersOf(value)),
+      )) {
     return;
   }
   expect(
@@ -126,6 +143,14 @@ Future<void> _expectFieldContrast(
     reason: 'the contrast of "$text" in $name',
   );
 }
+
+/// Whether [isShown] holds, where the page is or once it is scrolled to
+/// [element].
+Future<bool> _isReadable(
+  WidgetTester tester,
+  Element element,
+  bool Function() isShown,
+) async => isShown() || await scrollUntilShown(tester, element, isShown);
 
 /// Lets the label float and the page scroll to the field.
 ///
@@ -153,17 +178,7 @@ Future<double> _valueContrast(
     ..selectionColor = null;
   await tester.pump();
   try {
-    final letters = editable
-        .getBoxesForSelection(
-          TextSelection(
-            baseOffset: 0,
-            extentOffset: editable.text!.toPlainText().length,
-          ),
-        )
-        .map((box) => box.toRect())
-        .reduce((all, box) => all.expandToInclude(box));
-    // A value longer than its field is scrolled, and only partly drawn.
-    final visible = letters.intersect(Offset.zero & editable.size);
+    final visible = _lettersOf(editable);
     // Only the sides get a margin: the line under a field can be right below
     // its value.
     return await _contrastIn(
@@ -184,6 +199,19 @@ Future<double> _valueContrast(
     await tester.pump();
   }
 }
+
+/// Where the value of [editable] is drawn, in its coordinates. A value longer
+/// than its field is scrolled, and only partly drawn.
+Rect _lettersOf(RenderEditable editable) => editable
+    .getBoxesForSelection(
+      TextSelection(
+        baseOffset: 0,
+        extentOffset: editable.text!.toPlainText().length,
+      ),
+    )
+    .map((box) => box.toRect())
+    .reduce((all, box) => all.expandToInclude(box))
+    .intersect(Offset.zero & editable.size);
 
 /// The contrast ratio between the two most frequent colours drawn where [box]
 /// is: the background's and the text's. What is outside the window is left out.

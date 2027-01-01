@@ -2,8 +2,9 @@ import 'package:all_screens_test/src/each_screen.dart';
 import 'package:all_screens_test/src/found_somewhere.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/scroll_through.dart';
-import 'package:all_screens_test/src/settle.dart';
+import 'package:all_screens_test/src/shown.dart';
 import 'package:all_screens_test/src/text_fields.dart';
+import 'package:all_screens_test/src/tolerance.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,7 +75,9 @@ Future<void> expectLaidOut(
 /// when they are built together.
 ///
 /// A [control] inside one of [textFields], such as its floating label, stands
-/// for the whole field.
+/// for the whole field. So does a widget around the field that takes its taps
+/// and has its size, such as a `GestureDetector` with the field in an
+/// [AbsorbPointer].
 Future<void> expectReceivesTap(
   WidgetTester tester,
   Finder control, {
@@ -86,13 +89,21 @@ Future<void> expectReceivesTap(
     of: control,
     matching: findTextFields(textFields),
   );
-  final target = field.evaluate().isEmpty ? control : field;
-  await tester.ensureVisible(target);
-  await settle(tester);
+  final isField = field.evaluate().isNotEmpty;
+  final target = isField ? field : control;
+  final receivesTap = await scrollUntilShown(
+    tester,
+    tester.element(target),
+    () =>
+        target.hitTestable().evaluate().isNotEmpty ||
+        isField && isTappedAround(tester, tester.renderObject(target)),
+  );
   expect(
-    target.hitTestable(),
-    findsOneWidget,
-    reason: 'a control does not receive a tap, even after scrolling',
+    receivesTap,
+    isTrue,
+    reason:
+        'a control does not receive a tap, even after scrolling: '
+        '${control.describeMatch(Plurality.one)}',
   );
 }
 
@@ -107,7 +118,7 @@ Future<void> expectMaxWidth(
     final width = (element.renderObject! as RenderBox).size.width;
     expect(
       width,
-      lessThanOrEqualTo(maxWidth),
+      lessThanOrEqualTo(maxWidth + tolerance),
       reason: '${element.widget} is $width wide',
     );
   }

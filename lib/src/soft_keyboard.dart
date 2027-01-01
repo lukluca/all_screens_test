@@ -20,6 +20,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// and [typedText] what is typed into each one. A field of another type fails,
 /// unless it is read-only.
 ///
+/// A field that cannot be typed into, read-only or disabled, raises no
+/// keyboard, so it may be anywhere.
+///
 /// The whole field must be above the keyboard. When it is taller than the room
 /// left, which is what the keyboard leaves of the area it scrolls in, only the
 /// line being typed into, where the cursor is, must be visible.
@@ -85,7 +88,8 @@ Rect raiseSoftKeyboard(WidgetTester tester, double height) {
 /// so is one that is hidden but keeps its room. One with an opacity of 0 that
 /// takes taps is in use, such as one over the boxes of a one-time code: it is
 /// checked. What opens while a field is typed into, such as a date picker, is
-/// closed instead, so that the next fields are checked too.
+/// closed instead, so that the next fields are checked too. A read-only or
+/// disabled field raises no keyboard, so it may be outside [visible].
 Future<void> expectFieldsAbove(
   WidgetTester tester,
   Finder fields,
@@ -129,6 +133,9 @@ Future<void> _expectFieldAbove(
 }) async {
   final element = tester.element(field);
   final widget = element.widget;
+  final raisesKeyboard = !tester
+      .widget<EditableText>(_editableIn(field))
+      .readOnly;
   await tester.ensureVisible(field);
   await settle(tester);
   if (_isTallerThanRoom(tester, field, visible)) {
@@ -149,6 +156,9 @@ Future<void> _expectFieldAbove(
   await _closeOpenedOver(tester, element, what);
 
   expect(tester.takeException(), isNull);
+  if (!raisesKeyboard) {
+    return;
+  }
   if (_isTallerThanRoom(tester, field, visible)) {
     _expectInside(
       _cursorRect(tester, field),
@@ -242,16 +252,17 @@ List<Rect> _scrollAreasAround(Element element) {
   return areas;
 }
 
+/// What Flutter builds [field] with. A disabled field has a read-only one.
+Finder _editableIn(Finder field) => find.descendant(
+  of: field,
+  matching: find.byType(EditableText),
+  matchRoot: true,
+);
+
 /// Where the cursor of [field] is in the window: as high as its line.
 Rect _cursorRect(WidgetTester tester, Finder field) {
   final editable = tester
-      .state<EditableTextState>(
-        find.descendant(
-          of: field,
-          matching: find.byType(EditableText),
-          matchRoot: true,
-        ),
-      )
+      .state<EditableTextState>(_editableIn(field))
       .renderEditable;
   return MatrixUtils.transformRect(
     editable.getTransformTo(null),

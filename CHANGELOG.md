@@ -15,13 +15,16 @@ function runs one check on all of them:
 - `testTapOnlyControls`: every control that can be tapped can take keyboard focus
   too. A control inside an `ExcludeFocus` cannot. The ones found by
   `mayBeTapOnly` are left out.
-- `testFocusInView`: the focused control is not hidden.
+- `testFocusInView`: the focused control is not hidden. It fails when Tab reaches
+  no control.
 - The keyboard checks support a control built twice with one focus node and drawn
   once, such as the button of a Material `DropdownMenu`. A focus stop whose
   finder matches several widgets fails with a message that says what to do.
 - `testLayout` and `testLargeText`: nothing overflows and every declared control
   receives a tap, in windows from 320 px wide, as WCAG 1.4.10 asks, to a large
   desktop. Each window is a public constant, such as `smallestPhonePortrait`.
+  A field in an `AbsorbPointer` is accepted when a `GestureDetector` around it
+  takes the tap, and a control when it can be scrolled out of a bar over the page.
 - `testTruncatedText` and `testTextGrowth`: larger text is not cut, by its number
   of lines or by the size of its box, and grows as drawn on screen, even inside a
   parent that shrinks it, such as a `FittedBox`. A text that loses only the blank
@@ -33,7 +36,8 @@ function runs one check on all of them:
   `mayDisappear`. The texts inside the widgets in `mayStopGrowing`, such as
   `{AppBar, NavigationBar}`, may grow less: Material limits them.
 - `testFocusedFieldContrast`: the label and the value of a focused field are
-  readable.
+  readable, also when the field is in an `AbsorbPointer`, is taller than the
+  window, or opens under a bar that the page scrolls below.
 - `testTapTargets` and `testScreenReaderNames`: every control is large enough
   and has a name. A control as wide as the window, such as a row of a list with
   no padding, has its height measured. A control to adjust, such as a `Slider`,
@@ -45,7 +49,8 @@ function runs one check on all of them:
   line being typed into has to. The fields behind a modal or an open drawer are
   skipped, and so are the hidden ones. A transparent field that takes taps, such
   as one over the boxes of a one-time code, is not hidden. What a field opens
-  when tapped, such as a date picker, is closed before the next one.
+  when tapped, such as a date picker, is closed before the next one. A read-only
+  or disabled field may be under the keyboard, as it cannot be typed into.
 - `testMaxWidth` and `testTitlePosition`: widths and titles are consistent. A
   screen with no title is named in `withoutTitle`.
 
