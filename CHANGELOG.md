@@ -11,6 +11,8 @@ function runs one check on all of them:
   control, such as a progress indicator, does not count. Focus stays inside a
   modal case, which names the widget that contains it, such as
   `modal: AlertDialog` or `modal: BottomSheet`.
+- `testTapOnlyControls`: every control that can be tapped can take keyboard focus
+  too. The ones found by `mayBeTapOnly` are left out.
 - `testFocusInView`: the focused control is not hidden.
 - The keyboard checks support a control built twice with one focus node and drawn
   once, such as the button of a Material `DropdownMenu`. A focus stop whose

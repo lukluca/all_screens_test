@@ -2,6 +2,7 @@
 // marks as for tests only: this package runs in tests.
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 
+import 'package:all_screens_test/src/semantics_nodes.dart';
 import 'package:all_screens_test/src/tolerance.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,7 +40,7 @@ List<String> _smallTapTargets(
   for (final view in tester.binding.renderViews) {
     final window = Offset.zero & view.flutterView.physicalSize;
     final pixelRatio = view.flutterView.devicePixelRatio;
-    final owners = _semanticsOwners(view);
+    final owners = semanticsOwners(view);
 
     void visit(SemanticsNode node) {
       node.visitChildren((child) {
@@ -49,7 +50,7 @@ List<String> _smallTapTargets(
       if (node.isMergedIntoParent || guideline.shouldSkipNode(node)) {
         return;
       }
-      final rect = _rectInWindow(node);
+      final rect = rectInWindow(node);
       final owner = owners[node];
       if (_touchesEdge(rect, window) ||
           owner != null && _isPartlyScrolledOut(owner)) {
@@ -68,31 +69,6 @@ List<String> _smallTapTargets(
     visit(view.owner!.semanticsOwner!.rootSemanticsNode!);
   }
   return small;
-}
-
-/// The render object each semantics node comes from.
-Map<SemanticsNode, RenderObject> _semanticsOwners(RenderObject root) {
-  final owners = <SemanticsNode, RenderObject>{};
-  void visit(RenderObject object) {
-    if (object.debugSemantics case final node?) {
-      owners[node] = object;
-    }
-    object.visitChildren(visit);
-  }
-
-  visit(root);
-  return owners;
-}
-
-/// Where [node] is in the window, in physical pixels.
-Rect _rectInWindow(SemanticsNode node) {
-  var rect = node.rect;
-  for (SemanticsNode? at = node; at != null; at = at.parent) {
-    if (at.transform case final transform?) {
-      rect = MatrixUtils.transformRect(transform, rect);
-    }
-  }
-  return rect;
 }
 
 bool _touchesEdge(Rect rect, Rect window) =>
