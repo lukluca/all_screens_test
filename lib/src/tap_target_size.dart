@@ -38,6 +38,7 @@ List<String> _smallTapTargets(
 ) {
   final small = <String>[];
   final texts = selectableTextNodes();
+  final readOnlyFields = tappableReadOnlyFieldNodes();
   for (final view in tester.binding.renderViews) {
     final window = Offset.zero & view.flutterView.physicalSize;
     final pixelRatio = view.flutterView.devicePixelRatio;
@@ -50,7 +51,7 @@ List<String> _smallTapTargets(
       });
       if (node.isMergedIntoParent ||
           texts.contains(node) ||
-          guideline.shouldSkipNode(node)) {
+          guideline.shouldSkipNode(node) && !readOnlyFields.contains(node)) {
         return;
       }
       final rect = rectInWindow(node);

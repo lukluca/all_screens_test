@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +62,52 @@ Set<SemanticsNode> selectableTextNodes() => {
           when !node.getSemanticsData().hasAction(SemanticsAction.tap))
         node,
 };
+
+/// The semantics nodes of the read-only text fields with an `onTap`, such as
+/// one that opens a date picker.
+///
+/// Flutter gives them no tap action, although a tap does something.
+Set<SemanticsNode> tappableReadOnlyFieldNodes() => {
+  for (final element in find.byType(EditableText).evaluate())
+    if ((element.widget as EditableText).readOnly && _isInFieldWithTap(element))
+      if (element.findRenderObject() case final object?)
+        if (nodeOf(object) case final node? when _isEnabledField(node)) node,
+};
+
+/// Whether the node is a field that takes taps and is in the window.
+///
+/// A field left out of the semantics has no node: the one around it is not a
+/// field.
+bool _isEnabledField(SemanticsNode node) {
+  final flags = node.getSemanticsData().flagsCollection;
+  return flags.isTextField &&
+      flags.isEnabled != Tristate.isFalse &&
+      !flags.isHidden;
+}
+
+bool _isInFieldWithTap(Element editable) {
+  var hasTap = false;
+  editable.visitAncestorElements((ancestor) {
+    final isField = _textFields.contains('${ancestor.widget.runtimeType}');
+    hasTap = isField && _hasOnTap(ancestor.widget);
+    return !isField;
+  });
+  return hasTap;
+}
+
+/// By name, as in [_isSelectableText]. The other fields of Material and
+/// Cupertino, such as a `TextFormField`, build one of these.
+const _textFields = {'TextField', 'CupertinoTextField'};
+
+bool _hasOnTap(Widget field) {
+  try {
+    return (field as dynamic).onTap != null;
+    // A widget of the app with the same name may have no `onTap`.
+    // ignore: avoid_catching_errors
+  } on NoSuchMethodError {
+    return false;
+  }
+}
 
 /// By name, since each design system library has its own: this package does not
 /// depend on them.

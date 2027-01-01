@@ -38,11 +38,12 @@ function runs one check on all of them:
   and has a name. A control as wide as the window, such as a row of a list with
   no padding, has its height measured. A control to adjust, such as a `Slider`,
   needs a name too: its value is not a name. A `SelectableText` is a text, not a
-  control, and is left out of both.
+  control, and is left out of both. A read-only field with an `onTap` is
+  measured too.
 - `testSoftKeyboard`: the fields and the submit button of a `FormCase` stay
   above the on-screen keyboard. Of a field taller than the room left, only the
   line being typed into has to. The fields behind a modal or an open
-  drawer are skipped. What a field opens when tapped, such as a date picker, is
+  drawer are skipped, and so are the hidden ones. What a field opens when tapped, such as a date picker, is
   closed before the next one.
 - `testMaxWidth` and `testTitlePosition`: widths and titles are consistent. A
   screen with no title is named in `withoutTitle`.

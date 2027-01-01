@@ -16,7 +16,7 @@ final Finder visibleTexts = find.byElementPredicate(
       _isVisibleParagraph(element) ||
       element is RenderObjectElement &&
           element.renderObject is RenderEditable &&
-          !_isHidden(element),
+          !isHidden(element),
 );
 
 /// The text that [object] draws, if it is a paragraph or the value of a field.
@@ -94,19 +94,15 @@ bool _isVisibleParagraph(Element element) =>
     element is RenderObjectElement &&
     element.renderObject is RenderParagraph &&
     element.findAncestorWidgetOfExactType<Icon>() == null &&
-    !_isHidden(element);
+    !isHidden(element);
 
 /// Whether a parent keeps the room of [element] without drawing it, with an
 /// opacity of 0 or with a `Visibility`.
 ///
 /// What takes no room, such as the child of an `Offstage`, is not found at all.
-bool _isHidden(RenderObjectElement element) {
+bool isHidden(Element element) {
   final parents = Set<RenderObject>.identity();
-  for (
-    RenderObject? node = element.renderObject;
-    node != null;
-    node = node.parent
-  ) {
+  for (var node = element.renderObject; node != null; node = node.parent) {
     if (_isTransparent(node)) {
       return true;
     }
