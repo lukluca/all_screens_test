@@ -1,6 +1,7 @@
 import 'package:all_screens_test/src/each_screen.dart';
 import 'package:all_screens_test/src/screen_case.dart';
 import 'package:all_screens_test/src/scroll_through.dart';
+import 'package:all_screens_test/src/semantics_nodes.dart';
 import 'package:all_screens_test/src/tap_target_size.dart';
 import 'package:all_screens_test/src/viewports.dart';
 import 'package:flutter/semantics.dart';
@@ -27,7 +28,8 @@ void testTapTargets(
 /// As Flutter's guidelines do, it skips links and controls that touch the edge
 /// of the window, except that it measures one as wide as the window, such as a
 /// row of a list, when it is clear of the top and the bottom. A control that is
-/// partly scrolled out of view is measured where it is whole.
+/// partly scrolled out of view is measured where it is whole. A
+/// `SelectableText` is a text and not a control, so it is skipped.
 ///
 /// A [guideline] of another type than Flutter's own tap target ones is
 /// evaluated as it is at each scroll position.
@@ -51,7 +53,8 @@ void testScreenReaderNames(
 
 /// Expects every control that can be tapped or adjusted, and every text field,
 /// to have a name for a screen reader, scrolling through the page to reach them
-/// all. A field's hint counts as its name.
+/// all. A field's hint counts as its name. A `SelectableText` needs none: a
+/// screen reader reads its text.
 ///
 /// The value of a slider, such as "50%", is not a name. The label of a
 /// `Semantics` around it is, as long as it holds nothing else than controls to
@@ -62,6 +65,7 @@ Future<void> expectScreenReaderNames(WidgetTester tester) =>
 Future<void> _expectNamesInWindow(WidgetTester tester) async {
   await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 
+  final texts = selectableTextNodes();
   final fields = <SemanticsNode>[];
   final adjustable = <SemanticsNode>[];
   void visit(SemanticsNode node, {required bool inNamedGroup}) {
@@ -69,7 +73,7 @@ Future<void> _expectNamesInWindow(WidgetTester tester) async {
     final named = data.label.isNotEmpty || data.tooltip.isNotEmpty;
     if (!node.isMergedIntoParent && !data.flagsCollection.isHidden && !named) {
       if (data.flagsCollection.isTextField) {
-        if (data.hint.isEmpty) {
+        if (data.hint.isEmpty && !texts.contains(node)) {
           fields.add(node);
         }
       } else if (_isAdjustable(data) &&

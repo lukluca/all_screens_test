@@ -157,6 +157,52 @@ void main() {
     expect(_typedIn(_name), findsNothing);
   });
 
+  // As in an app with a shell route: the date picker opens on the root one.
+  final holders = <String, void Function(BuildContext, Widget)>{
+    'a drawer': (context, _) => Scaffold.of(context).openDrawer(),
+    'a persistent bottom sheet': (context, form) =>
+        Scaffold.of(context).showBottomSheet((_) => form),
+  };
+
+  for (final MapEntry(key: name, value: show) in holders.entries) {
+    group('in $name of a nested navigator, after a date picker', () {
+      Future<Rect> open(WidgetTester tester, {required bool covered}) async {
+        setViewport(tester, phonePortrait);
+        final visible = raiseSoftKeyboard(tester, 200);
+        final form = _form(_opener(_datePicker), covered: covered);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Navigator(
+              onGenerateRoute: (_) => MaterialPageRoute<void>(
+                builder: (_) => Scaffold(
+                  resizeToAvoidBottomInset: false,
+                  drawer: Drawer(child: form),
+                  body: const Text('Page'),
+                ),
+              ),
+            ),
+          ),
+        );
+        show(tester.element(find.text('Page')), form);
+        await tester.pumpAndSettle();
+        return visible;
+      }
+
+      testWidgets('a field under the keyboard is reported', (tester) async {
+        final visible = await open(tester, covered: true);
+        await expectFails(() => _check(tester, visible), 'field 2 is at');
+      });
+
+      testWidgets('a correct field is typed into', (tester) async {
+        final visible = await open(tester, covered: false);
+        await _check(tester, visible);
+        expect(find.byType(DatePickerDialog), findsNothing);
+        expect(_typedIn(_name), findsOneWidget);
+        expect(_typedIn(_city), findsOneWidget);
+      });
+    });
+  }
+
   testWidgets('a modal that cannot be closed is reported', (tester) async {
     var isBlocked = false;
     final visible = await _open(

@@ -69,7 +69,7 @@ List<String> _tapOnlyControls(WidgetTester tester, List<Finder> exceptions) {
   final focusable = _focusableNodes();
   for (final view in tester.binding.renderViews) {
     final owners = semanticsOwners(view);
-    final labelled = excepted.map(_nodeOf).toSet();
+    final labelled = excepted.map(nodeOf).toSet();
 
     void visit(SemanticsNode node) {
       node.visitChildren((child) {
@@ -82,7 +82,7 @@ List<String> _tapOnlyControls(WidgetTester tester, List<Finder> exceptions) {
       if (owners[node] case final owner?
           when _isBarrier(owner) ||
               !_takesPointer(owner) ||
-              _withParents(owner)
+              withParents(owner)
                   .where(excepted.contains)
                   .any(
                     (match) => _isOutermost(node, match, owners, focusable),
@@ -120,7 +120,7 @@ Set<SemanticsNode> _focusableNodes() {
       continue;
     }
     nodes.addAll([
-      ?_nodeOf(object),
+      ?nodeOf(object),
       // The semantics can be declared by a widget inside instead.
       if (!widget.includeSemantics) ?_onlyNodeIn(object),
     ]);
@@ -167,7 +167,7 @@ bool _isOutermost(
     final owner = owners[at];
     if (_isTapOnly(at, focusable) &&
         owner != null &&
-        _withParents(owner).contains(match)) {
+        withParents(owner).contains(match)) {
       return false;
     }
   }
@@ -185,19 +185,6 @@ String _describe(SemanticsNode node, double pixelRatio) {
   final size = rect.size / pixelRatio;
   return '"$name", ${size.width.round()}x${size.height.round()} '
       'at (${at.dx.round()}, ${at.dy.round()})';
-}
-
-/// The semantics node that [object] is a part of.
-SemanticsNode? _nodeOf(RenderObject object) {
-  for (final at in _withParents(object)) {
-    if (at.debugSemantics case var node?) {
-      while (node.isMergedIntoParent && node.parent != null) {
-        node = node.parent!;
-      }
-      return node;
-    }
-  }
-  return null;
 }
 
 /// Whether [object] is the barrier of a modal, such as a [ModalBarrier], or of
@@ -218,19 +205,13 @@ bool _hasListener(RenderObject object) {
   return found;
 }
 
-Iterable<RenderObject> _withParents(RenderObject object) sync* {
-  for (RenderObject? at = object; at != null; at = at.parent) {
-    yield at;
-  }
-}
-
 /// [object], with the parents and the only children around it that have its
 /// size.
 Iterable<RenderObject> _sameArea(RenderObject object) sync* {
   bool isSame(RenderObject other) =>
       other is RenderBox && object is RenderBox && other.size == object.size;
 
-  yield* _withParents(object).takeWhile(isSame);
+  yield* withParents(object).takeWhile(isSame);
   RenderObject? at = object;
   while (at != null) {
     final children = <RenderObject>[];
