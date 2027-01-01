@@ -37,6 +37,7 @@ List<String> _smallTapTargets(
   MinimumTapTargetGuideline guideline,
 ) {
   final small = <String>[];
+  final texts = selectableTextNodes();
   for (final view in tester.binding.renderViews) {
     final window = Offset.zero & view.flutterView.physicalSize;
     final pixelRatio = view.flutterView.devicePixelRatio;
@@ -47,7 +48,9 @@ List<String> _smallTapTargets(
         visit(child);
         return true;
       });
-      if (node.isMergedIntoParent || guideline.shouldSkipNode(node)) {
+      if (node.isMergedIntoParent ||
+          texts.contains(node) ||
+          guideline.shouldSkipNode(node)) {
         return;
       }
       final rect = rectInWindow(node);
