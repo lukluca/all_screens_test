@@ -49,6 +49,7 @@ void main() {
   testScreenReaderNames(screens);
   testFocusInView(screens);
   testKeyboardNavigation(screens, showsFocus: showsRing);
+  testTapOnlyControls(screens);
   testSoftKeyboard(
     [
       FormCase(

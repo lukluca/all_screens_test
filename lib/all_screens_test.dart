@@ -17,6 +17,7 @@ export 'src/layout.dart';
 export 'src/screen_case.dart';
 export 'src/semantics_checks.dart';
 export 'src/soft_keyboard.dart';
+export 'src/tap_only.dart';
 export 'src/text_fields.dart';
 export 'src/text_growth.dart';
 export 'src/title_position.dart';

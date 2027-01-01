@@ -88,6 +88,7 @@ void main() {
     testScreenReaderNames(screens);
     testFocusInView(screens);
     testKeyboardNavigation(screens);
+    testTapOnlyControls(screens);
     testSoftKeyboard(
       [
         FormCase(

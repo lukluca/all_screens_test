@@ -5,6 +5,7 @@ Runs the same accessibility checks on every screen of a Flutter app, in plain wi
 | Function | Checks, per screen and window | WCAG 2.2 |
 | --- | --- | --- |
 | `testKeyboardNavigation` | Tab and Shift+Tab walk the declared controls in order with no trap, each one shows its focus, focus stays inside a modal | 2.1.1, 2.1.2, 2.4.3, 2.4.7 |
+| `testTapOnlyControls` | every control that can be tapped can take keyboard focus too | 2.1.1 |
 | `testLargeText` | at 1.5x and 2x text nothing overflows and every control receives a tap | 1.4.4, 1.4.10 |
 | `testTruncatedText` | no text is cut at 2x that was whole at 1x | 1.4.4 |
 | `testTextGrowth` | every text, the value of a field included, grows to 2x with the size the user chose, and none disappears | 1.4.4 |
@@ -56,6 +57,7 @@ void main() {
   testScreenReaderNames(screens);
   testFocusInView(screens);
   testKeyboardNavigation(screens, showsFocus: showsRing);
+  testTapOnlyControls(screens);
 }
 ```
 
@@ -112,6 +114,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - **Nothing to check:** `testFocusedFieldContrast` and `testMaxWidth` pass on a screen with no match, but one more test fails when the type or finder matches on no screen at all.
 - **Texts that may disappear:** `testTextGrowth` fails on a text shown at 1x and nowhere on the page at 2x. List the ones that go for a good reason, such as a label with a shorter version, as whole texts: `testTextGrowth(screens, mayDisappear: {'Add to favourites'})`. A text that changes each time the screen opens, such as a time, is ignored without listing it.
 - **Texts that Material limits:** `testTextGrowth` fails on the title of an `AppBar` and on the labels of a `NavigationBar`, which Material lets grow to about 1.3 times only. This is a real limit for WCAG 1.4.4. An app that accepts it leaves out the texts inside those widgets: `testTextGrowth(screens, mayStopGrowing: {AppBar, NavigationBar})`. They are still reported if they disappear.
+- **Controls that work with a tap only:** `testKeyboardNavigation` cannot know of a control that is neither declared nor reached by Tab, such as a `GestureDetector` with an `onTap`. `testTapOnlyControls` reports it. List the exceptions, such as a tap that repeats what another control does, or one on the page that closes the keyboard: `testTapOnlyControls(screens, mayBeTapOnly: [() => find.byKey(const Key('page'))])`. Each finder leaves out the control that the matched widget is, is the label of, or contains. A control inside one left out is still reported. `CupertinoListTile` and `CupertinoDialogAction` are reported for a real reason: they cannot take focus on their own.
 - **Submit button:** the `submit` of a `FormCase` finds the whole button, such as `find.widgetWithText(FilledButton, 'Sign in')`. With `find.text('Sign in')` only the label is measured, and a button half under the keyboard passes.
 - **Fields taller than the room left:** on a phone in landscape the keyboard may leave less room than a field needs, such as one with a helper text or several lines. `testSoftKeyboard` then expects only the line being typed into to be visible.
 - **Titles:** `testTitlePosition` needs a finder in `titles` for every screen. List the screens that have no title in `withoutTitle`.
@@ -127,6 +130,11 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - A lazy list, such as a `ListView`, must open at its start, with every item declared. After the last item, Tab may start again from the first item still built instead of the first of the list.
 - A scrolling list below or above a fixed control can fail the Tab order for a real reason: Flutter mixes the items scrolled out of view with that control. A `FocusTraversalGroup` around the list fixes the app.
 - Tab cannot go across a large gap in a lazy list, such as an empty space taller than what the list builds past the window: the control after the gap is not built yet, so Tab skips it. The Tab order fails for a real reason, and names the control. A `FocusTraversalGroup` does not fix this one: make the gap smaller, or use a list that builds everything, such as a `Column` in a `SingleChildScrollView`.
+- `testTapOnlyControls` checks that a control can take focus, not that Tab reaches it or that a key activates it: declare it as a focus stop for the first. It does not report:
+  - a link inside a text, made with a recognizer on a `TextSpan`, although Tab does not reach it;
+  - a control left out of the semantics, as with `excludeFromSemantics`;
+  - a control with a long press or a drag only;
+  - a `GestureDetector` that shares its semantics with a `Focus` around it, which may be there for another reason.
 - The on-screen keyboard is only the space it takes, not a real keyboard.
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
 - Without `showsFocus`, a change that is hard to see counts as a visible focus.
@@ -135,7 +143,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - `testLayout` and `testLargeText` do not report a text field of a type that is not in `textFields`: they use the types only to go from a label to its whole field.
 - `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do. It does measure a control as wide as the window, unless it touches the top or the bottom: the first row of a list that starts at the top of the window is skipped.
 - `testTapTargets` measures a control alone in a row of a `ListView` as the whole row, since Flutter merges the two for a screen reader. A 20x20 control is reported in a row 20 high, with the size of the row, but not in a row 48 high.
-- `testTapTargets`, `testScreenReaderNames`, `testFocusedFieldContrast`, `testTextGrowth`, `testTruncatedText`, `testMaxWidth`, `testSoftKeyboard`, `testLayout` and `testLargeText` scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
+- `testTapTargets`, `testScreenReaderNames`, `testTapOnlyControls`, `testFocusedFieldContrast`, `testTextGrowth`, `testTruncatedText`, `testMaxWidth`, `testSoftKeyboard`, `testLayout` and `testLargeText` scroll through every area the user can scroll, pages of a `PageView` or `TabBarView` included. They do not see:
   - what an area shows only by code, with `NeverScrollableScrollPhysics`;
   - what is more than 50 windows away from where a list opens, since a list can be endless;
   - for the size of a tap target, a control that is never whole in its area, such as one longer than the area.
