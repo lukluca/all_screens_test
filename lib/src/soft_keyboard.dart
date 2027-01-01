@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:all_screens_test/src/behind_modal.dart';
 import 'package:all_screens_test/src/form_case.dart';
 import 'package:all_screens_test/src/scroll_through.dart';
 import 'package:all_screens_test/src/settle.dart';
@@ -77,6 +78,8 @@ Rect raiseSoftKeyboard(WidgetTester tester, double height) {
 ///
 /// Of a field taller than the part of [visible] in the area it scrolls in, only
 /// the line with the cursor is expected to be visible.
+///
+/// A field behind a modal, such as a dialog, is skipped.
 Future<void> expectFieldsAbove(
   WidgetTester tester,
   Finder fields,
@@ -90,7 +93,8 @@ Future<void> expectFieldsAbove(
     // builds others: each one is looked up from the same scroll position.
     for (var i = 0; i < fields.evaluate().length; i++) {
       final element = fields.evaluate().elementAt(i);
-      if (typedInto.add(element)) {
+      // A tap on a field behind a modal would close the modal.
+      if (!isBehindModal(element) && typedInto.add(element)) {
         await _expectFieldAbove(
           tester,
           find.byElementPredicate((e) => e == element),

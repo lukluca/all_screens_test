@@ -1,3 +1,4 @@
+import 'package:all_screens_test/src/behind_modal.dart';
 import 'package:all_screens_test/src/scroll_through.dart';
 import 'package:all_screens_test/src/widget_types.dart';
 import 'package:flutter/widgets.dart';
@@ -19,6 +20,7 @@ Finder findTextFields(Set<Type> types) => find.byElementPredicate(
 ///
 /// A field is what Flutter builds an [EditableText] for, a `SelectableText`
 /// included. Without [readOnly], those the user cannot type into are left out.
+/// Those behind a modal, such as a dialog, always are.
 Future<void> expectNoOtherTextFields(
   WidgetTester tester,
   Set<Type> types, {
@@ -27,6 +29,7 @@ Future<void> expectNoOtherTextFields(
   for (final element in find.byType(EditableText).evaluate()) {
     if (_isOneOf(element, types) ||
         isInsideType(element, types) ||
+        isBehindModal(element) ||
         (!readOnly && (element.widget as EditableText).readOnly)) {
       continue;
     }
