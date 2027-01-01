@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:all_screens_test/src/scroll_through.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -40,15 +42,15 @@ InlineSpan? textOf(RenderObject? object) => switch (object) {
 Future<bool> readTexts(
   WidgetTester tester,
   Finder texts,
-  void Function(Element element) read,
+  FutureOr<void> Function(Element element) read,
 ) async {
   final elements = Set<Element>.identity();
   final places = <_Place>{};
   return await scrollThrough(tester, () async {
-    for (final element in texts.evaluate()) {
+    for (final element in texts.evaluate().toList()) {
       // The place is only looked up for an element not seen yet.
       if (elements.add(element) && places.add(_Place(element))) {
-        read(element);
+        await read(element);
       }
     }
   });

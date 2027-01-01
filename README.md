@@ -119,8 +119,8 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 
 ## Limits
 
-- `testTruncatedText` accepts a text that is already cut at 1x, since it may be meant to be. `truncatedTexts` lists the cut texts of an open screen, without scrolling: of a lazy list, only those near the window.
-- Cut text is found when it exceeds its lines, with or without an ellipsis, or when it needs more height or width than its box has, as in a `SizedBox` with a fixed height or with `softWrap: false`. Less than one logical pixel does not count. Text covered by another widget, or clipped by a parent that leaves it its full size, is not found, and neither is text that leaves its box with `TextOverflow.visible`.
+- `testTruncatedText` accepts a text that is already cut at 1x, since it may be meant to be. `await truncatedTexts(tester)` lists the cut texts of an open screen, without scrolling: of a lazy list, only those near the window.
+- Cut text is found when it exceeds its lines, with or without an ellipsis, or when it needs more height or width than its box has, as in a `SizedBox` with a fixed height or with `softWrap: false`. A text that only lacks height is cut when something drawn is left out, by half a logical pixel or more: letters, underline or background. Blank space above and below the letters does not count, so the result depends on the font: load the one the app uses. Otherwise, less than one logical pixel does not count. Text covered by another widget, or clipped by a parent that leaves it its full size, is not found, and neither is text that leaves its box with `TextOverflow.visible`.
 - `testTextGrowth` reports a text that is still reachable elsewhere at 2x, such as in a menu: list it in `mayDisappear`.
 - `testTextGrowth` does not look for missing texts on a page with a list too long to be read to its end at 2x, such as an endless one.
 - The Tab order is read as a circle from the first stop. With two stops, a swapped order looks the same.

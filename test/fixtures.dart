@@ -1,6 +1,22 @@
+import 'dart:io';
+
 import 'package:all_screens_test/all_screens_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Loads the Roboto that comes with Flutter. The default test font draws solid
+/// squares, which hide what happens around thin letters.
+Future<void> loadRoboto() async {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  final file = File(
+    '$root/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
+  );
+  final bytes = await file.readAsBytes();
+  final loader = FontLoader('Roboto')
+    ..addFont(Future.syncValue(ByteData.sublistView(bytes)));
+  await loader.load();
+}
 
 /// Pumps [body] as a page of a Material app.
 Future<void> pumpPage(WidgetTester tester, Widget body) async {

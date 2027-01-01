@@ -1,7 +1,4 @@
-import 'dart:io';
-
 import 'package:all_screens_test/all_screens_test.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,19 +10,6 @@ ScreenCase _screen(Widget body) => ScreenCase(
   (tester) => pumpPage(tester, body),
   focusStops: const [],
 );
-
-/// Loads the Roboto that comes with Flutter. The default test font draws solid
-/// squares, which hide what happens around thin letters.
-Future<void> _loadRoboto() async {
-  final root = Platform.environment['FLUTTER_ROOT'];
-  final file = File(
-    '$root/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
-  );
-  final bytes = await file.readAsBytes();
-  final loader = FontLoader('Roboto')
-    ..addFont(Future.syncValue(ByteData.sublistView(bytes)));
-  await loader.load();
-}
 
 void main() {
   group('contrast', () {
@@ -60,7 +44,7 @@ void main() {
     testWidgets('is the same for a text flush with the edge of the window', (
       tester,
     ) async {
-      await tester.runAsync(_loadRoboto);
+      await tester.runAsync(loadRoboto);
       for (final padding in [20.0, 0.0]) {
         await tester.pumpWidget(
           Directionality(
@@ -96,7 +80,7 @@ void main() {
     });
 
     testWidgets('does not count transparent pixels as black', (tester) async {
-      await tester.runAsync(_loadRoboto);
+      await tester.runAsync(loadRoboto);
       await tester.pumpWidget(
         const Directionality(
           textDirection: TextDirection.ltr,
@@ -228,7 +212,7 @@ void main() {
     testWidgets('does not read the cursor or the underline as the text', (
       tester,
     ) async {
-      await tester.runAsync(_loadRoboto);
+      await tester.runAsync(loadRoboto);
       final controller = TextEditingController(text: '.');
       addTearDown(controller.dispose);
       await pumpPage(
@@ -251,7 +235,7 @@ void main() {
     testWidgets('does not read the selection, and leaves it as it was', (
       tester,
     ) async {
-      await tester.runAsync(_loadRoboto);
+      await tester.runAsync(loadRoboto);
       final controller = TextEditingController(text: 'i');
       addTearDown(controller.dispose);
       await pumpPage(
