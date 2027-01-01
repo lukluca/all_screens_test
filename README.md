@@ -7,10 +7,10 @@ Runs the same accessibility checks on every screen of a Flutter app, in plain wi
 | `testKeyboardNavigation` | Tab and Shift+Tab walk the declared controls in order with no trap, each one shows its focus, focus stays inside a modal | 2.1.1, 2.1.2, 2.4.3, 2.4.7 |
 | `testLargeText` | at 1.5x and 2x text nothing overflows and every control receives a tap | 1.4.4, 1.4.10 |
 | `testTruncatedText` | no text is cut at 2x that was whole at 1x | 1.4.4 |
-| `testTextGrowth` | every text grows to 2x with the size the user chose, and none disappears | 1.4.4 |
+| `testTextGrowth` | every text, the value of a field included, grows to 2x with the size the user chose, and none disappears | 1.4.4 |
 | `testFocusedFieldContrast` | the label and the value of a focused field, read-only ones included, have a contrast of 4.5:1 | 1.4.3 |
 | `testTapTargets` | every control is large enough to tap, 48x48 by default | 2.5.8 |
-| `testScreenReaderNames` | every control and text field has a name for a screen reader | 4.1.2 |
+| `testScreenReaderNames` | every control, sliders included, and text field has a name for a screen reader | 4.1.2 |
 | `testFocusInView` | the focused control is not hidden by a fixed bar, the on-screen keyboard or the edge of the window | 2.4.11 |
 | `testLayout` | the same at 1x text, from a phone 320 wide to a large desktop window | 1.3.4, 1.4.10 |
 | `testSoftKeyboard` | the field being typed into and the submit button stay above the on-screen keyboard | |
@@ -99,7 +99,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
   ```
 
   On a desktop platform the field of the menu takes focus too, right after the button: declare `find.widgetWithText(TextField, 'Size')` as the next stop. Widget tests run as Android unless they set another platform.
-- **A modal**, such as a dialog or a bottom sheet, names the widget that contains it: `ScreenCase(..., modal: AlertDialog)`, or `modal: BottomSheet` for one opened by `showModalBottomSheet`. Focus must then stay inside it. Different kinds of modal go in the same list.
+- **A modal**, such as a dialog or a bottom sheet, names the widget that contains it: `ScreenCase(..., modal: AlertDialog)`, or `modal: BottomSheet` for one opened by `showModalBottomSheet`. It must be on the screen, and focus must stay inside it. Different kinds of modal go in the same list.
 - **A form in a modal or in an open drawer:** `testSoftKeyboard` and `testFocusedFieldContrast` skip the text fields of the page behind it.
 - **Widget types** are given by the app (`textFields`, `modal`), so the package works with any design system and depends only on Flutter.
 - **Several types of text field** are listed together: `textFields: {TextField, CupertinoTextField}`. `testFocusedFieldContrast` and `testSoftKeyboard` fail on a field of a type that is not listed, instead of skipping it. A `SelectableText` counts as a field for the contrast, and the keyboard check leaves read-only fields of other types out.
@@ -130,7 +130,7 @@ Do not only check that the ring exists, as in `context.findAncestorWidgetOfExact
 - The contrast check compares the two most frequent colours around a text, so a text over a picture or a gradient is not read well.
 - Without `showsFocus`, a change that is hard to see counts as a visible focus.
 - Without `showsFocus`, what an animation changes within 24 pixels of the control is left out, if it repeats within about 3 seconds. One that takes longer, or that a timer drives with no frame scheduled in between, can still count as a visible focus. A focus drawn only where the animation is fails, and needs `showsFocus`.
-- The value of a field is checked only if the screen opens with it filled.
+- `testFocusedFieldContrast` and `testTextGrowth` check the value of a field only if the screen opens with it filled.
 - `testLayout` and `testLargeText` do not report a text field of a type that is not in `textFields`: they use the types only to go from a label to its whole field.
 - `testTapTargets` skips links and controls that touch the edge of the window, as Flutter's own guidelines do. It does measure a control as wide as the window, unless it touches the top or the bottom: the first row of a list that starts at the top of the window is skipped.
 - `testTapTargets` measures a control alone in a row of a `ListView` as the whole row, since Flutter merges the two for a screen reader. A 20x20 control is reported in a row 20 high, with the size of the row, but not in a row 48 high.

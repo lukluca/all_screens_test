@@ -355,6 +355,77 @@ void main() {
       );
     });
 
+    for (final (name, field) in [
+      ('text field', _filled('value')),
+      ('selectable text', const SelectableText('value', style: _valueStyle)),
+      (
+        'rich selectable text',
+        const SelectableText.rich(TextSpan(text: 'value'), style: _valueStyle),
+      ),
+    ]) {
+      final stuck = MediaQuery.withNoTextScaling(child: field);
+
+      testWidgets('accepts the value of a $name that grows', (tester) async {
+        await expectTextGrows(tester, _screen(field));
+      });
+
+      testWidgets('fails on the value of a $name that does not grow', (
+        tester,
+      ) async {
+        await expectFails(
+          () => expectTextGrows(tester, _screen(stuck)),
+          '"value": 20.0 at 1x, 20.0 at 2.0x',
+        );
+      });
+
+      testWidgets('accepts the value of a $name that may stop growing', (
+        tester,
+      ) async {
+        await expectTextGrows(
+          tester,
+          _screen(Card(child: stuck)),
+          mayStopGrowing: {Card},
+        );
+      });
+    }
+
+    testWidgets('skips the value of an empty or transparent field', (
+      tester,
+    ) async {
+      await expectTextGrows(
+        tester,
+        _screen(
+          MediaQuery.withNoTextScaling(
+            child: Column(
+              children: [
+                _filled(''),
+                Opacity(opacity: 0, child: _filled('hidden')),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
+
+    testWidgets('fails on the value of a field that disappears', (
+      tester,
+    ) async {
+      await expectFails(
+        () => expectTextGrows(
+          tester,
+          _screen(
+            Builder(
+              builder: (context) =>
+                  MediaQuery.textScalerOf(context).scale(10) > 10
+                  ? const SizedBox()
+                  : _filled('value'),
+            ),
+          ),
+        ),
+        '"value": missing at 2.0x',
+      );
+    });
+
     testWidgets('accepts a floating label', (tester) async {
       await expectTextGrows(
         tester,
@@ -753,3 +824,9 @@ void main() {
     });
   });
 }
+
+const _valueStyle = TextStyle(fontSize: 20);
+
+/// A text field with [value] in it.
+Widget _filled(String value) =>
+    TextFormField(initialValue: value, style: _valueStyle);

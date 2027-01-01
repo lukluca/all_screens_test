@@ -51,7 +51,8 @@ Future<void> expectNoNewTruncation(
 /// The texts of the whole page that [truncatedTexts] lists.
 Future<List<String>> _truncatedOnPage(WidgetTester tester) async {
   final cut = <String>[];
-  await readParagraphs(tester, allParagraphs, (_, paragraph) {
+  await readTexts(tester, allParagraphs, (element) {
+    final paragraph = element.renderObject! as RenderParagraph;
     if (_isCut(paragraph)) {
       cut.add(paragraph.text.toPlainText());
     }
