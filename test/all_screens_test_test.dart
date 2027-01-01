@@ -598,11 +598,11 @@ void main() {
       );
     });
 
-    testWidgets('focus outside the dialog', (tester) async {
-      await openThree(tester);
+    testWidgets('a modal that is not on the screen', (tester) async {
+      await pumpPage(tester, const Text('Splash'));
       await expectFails(
         () => expectFocusStaysIn(tester, AlertDialog),
-        'outside the dialog',
+        'no AlertDialog is on the screen',
       );
     });
 
@@ -639,7 +639,7 @@ void main() {
       await sheetScreen.open(tester);
       await expectFails(
         () => expectFocusStaysIn(tester, dialogScreen.modal!),
-        'outside the dialog',
+        'no AlertDialog is on the screen',
       );
     });
   });
