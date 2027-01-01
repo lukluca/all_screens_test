@@ -35,8 +35,9 @@ class ScreenCase {
   final Future<void> Function(WidgetTester tester) open;
 
   /// The controls a keyboard user reaches with Tab, in the order they must be
-  /// reached. A finder per stop: the control that has focus is the one whose
-  /// rectangle contains the finder's centre. Disabled controls are not stops.
+  /// reached. A finder per stop, which must match one widget: the control that
+  /// has focus is the one whose rectangle contains the finder's centre.
+  /// Disabled controls are not stops.
   ///
   /// Empty for a screen with no controls, where Tab must reach nothing.
   final List<Finder Function()> focusStops;

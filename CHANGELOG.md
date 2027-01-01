@@ -12,6 +12,9 @@ function runs one check on all of them:
   modal case, which names the widget that contains it, such as
   `modal: AlertDialog` or `modal: BottomSheet`.
 - `testFocusInView`: the focused control is not hidden.
+- The keyboard checks support a control built twice with one focus node and drawn
+  once, such as the button of a Material `DropdownMenu`. A focus stop whose
+  finder matches several widgets fails with a message that says what to do.
 - `testLayout` and `testLargeText`: nothing overflows and every declared control
   receives a tap, in windows from 320 px wide, as WCAG 1.4.10 asks, to a large
   desktop. Each window is a public constant, such as `smallestPhonePortrait`.

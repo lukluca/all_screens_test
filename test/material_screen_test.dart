@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'expect_fails.dart';
+import 'fixtures.dart';
 
 /// The widgets whose texts Material itself stops from growing.
 const _limited = {AppBar, NavigationBar};
@@ -29,6 +30,10 @@ ScreenCase _materialScreen({List<Widget> extra = const []}) => ScreenCase(
                       helperText: 'Public',
                     ),
                   ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: dropdown('Size'),
                 ),
                 SwitchListTile(
                   title: const Text('Alerts'),
@@ -63,15 +68,9 @@ ScreenCase _materialScreen({List<Widget> extra = const []}) => ScreenCase(
     await tester.pumpAndSettle();
   },
   focusStops: [
-    for (final label in [
-      'Name',
-      'Alerts',
-      'Sounds',
-      'Language',
-      'Save',
-      'Home',
-      'Me',
-    ])
+    () => find.text('Name'),
+    () => dropdownButton('Size'),
+    for (final label in ['Alerts', 'Sounds', 'Language', 'Save', 'Home', 'Me'])
       () => find.text(label),
   ],
 );
