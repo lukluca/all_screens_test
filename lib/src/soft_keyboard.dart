@@ -80,7 +80,9 @@ Rect raiseSoftKeyboard(WidgetTester tester, double height) {
 /// Of a field taller than the part of [visible] in the area it scrolls in, only
 /// the line with the cursor is expected to be visible.
 ///
-/// A field behind a modal, such as a dialog or an open drawer, is skipped.
+/// A field behind a modal, such as a dialog or an open drawer, is skipped. What
+/// opens while a field is typed into, such as a date picker, is closed instead,
+/// so that the next fields are checked too.
 Future<void> expectFieldsAbove(
   WidgetTester tester,
   Finder fields,
@@ -96,14 +98,17 @@ Future<void> expectFieldsAbove(
       final element = fields.evaluate().elementAt(i);
       // A tap on a field behind a modal would close the modal.
       if (!isBehindModal(element) && typedInto.add(element)) {
+        final what = 'field ${typedInto.length - 1}';
         await _expectFieldAbove(
           tester,
           find.byElementPredicate((e) => e == element),
           visible,
           typedText: typedText,
-          what: 'field ${typedInto.length - 1}',
+          what: what,
         );
         await restore();
+        // It may open late.
+        await _closeOpenedOver(tester, element, what);
       }
     }
   });
@@ -117,7 +122,8 @@ Future<void> _expectFieldAbove(
   required String typedText,
   required String what,
 }) async {
-  final widget = tester.widget(field);
+  final element = tester.element(field);
+  final widget = element.widget;
   await tester.ensureVisible(field);
   await settle(tester);
   if (_isTallerThanRoom(tester, field, visible)) {
@@ -132,8 +138,10 @@ Future<void> _expectFieldAbove(
     await tester.tap(field);
   }
   await settle(tester);
+  await _closeOpenedOver(tester, element, what);
   await tester.enterText(field, typedText);
   await settle(tester);
+  await _closeOpenedOver(tester, element, what);
 
   expect(tester.takeException(), isNull);
   if (_isTallerThanRoom(tester, field, visible)) {
@@ -146,6 +154,42 @@ Future<void> _expectFieldAbove(
   } else {
     _expectInside(tester.getRect(field), visible, what, widget);
   }
+}
+
+/// Closes the routes and the drawers that opened over [field], called [what],
+/// which was not behind a modal before it was typed into.
+Future<void> _closeOpenedOver(
+  WidgetTester tester,
+  Element field,
+  String what,
+) async {
+  // A lazy list may have dropped the field.
+  while (field.mounted && isBehindModal(field)) {
+    final navigator = _navigatorToPop(field);
+    if (navigator == null) {
+      fail(
+        'typing into $what opened a modal that cannot be closed, so the fields '
+        'behind it would not be checked: ${field.widget}',
+      );
+    }
+    // Not maybePop, which a PopScope can refuse.
+    navigator.pop();
+    await settle(tester);
+  }
+}
+
+/// The innermost navigator around [field] with something to close over it: a
+/// route, or what closes with the back button inside a route, as a drawer does.
+NavigatorState? _navigatorToPop(Element field) {
+  var route = ModalRoute.of(field);
+  while (route != null) {
+    final navigator = route.navigator;
+    if (!route.isCurrent || route.willHandlePopInternally) {
+      return navigator;
+    }
+    route = navigator == null ? null : ModalRoute.of(navigator.context);
+  }
+  return null;
 }
 
 /// Whether [field] cannot be whole in [visible], or in an area it scrolls in,
