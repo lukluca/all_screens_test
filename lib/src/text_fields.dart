@@ -20,7 +20,7 @@ Finder findTextFields(Set<Type> types) => find.byElementPredicate(
 ///
 /// A field is what Flutter builds an [EditableText] for, a `SelectableText`
 /// included. Without [readOnly], those the user cannot type into are left out.
-/// Those behind a modal, such as a dialog, always are.
+/// Those behind a modal, such as a dialog or an open drawer, always are.
 Future<void> expectNoOtherTextFields(
   WidgetTester tester,
   Set<Type> types, {

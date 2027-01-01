@@ -80,7 +80,7 @@ Rect raiseSoftKeyboard(WidgetTester tester, double height) {
 /// Of a field taller than the part of [visible] in the area it scrolls in, only
 /// the line with the cursor is expected to be visible.
 ///
-/// A field behind a modal, such as a dialog, is skipped.
+/// A field behind a modal, such as a dialog or an open drawer, is skipped.
 Future<void> expectFieldsAbove(
   WidgetTester tester,
   Finder fields,

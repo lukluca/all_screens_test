@@ -30,7 +30,8 @@ function runs one check on all of them:
   and has a name.
 - `testSoftKeyboard`: the fields and the submit button of a `FormCase` stay
   above the on-screen keyboard. Of a field taller than the room left, only the
-  line being typed into has to. The fields behind a modal are skipped.
+  line being typed into has to. The fields behind a modal or an open
+  drawer are skipped.
 - `testMaxWidth` and `testTitlePosition`: widths and titles are consistent. A
   screen with no title is named in `withoutTitle`.
 
