@@ -10,7 +10,8 @@ function runs one check on all of them:
   of a control, or as the app asks with `showsFocus`. An animation near the
   control, such as a progress indicator, does not count. Focus stays inside a
   modal case, which names the widget that contains it, such as
-  `modal: AlertDialog` or `modal: BottomSheet`.
+  `modal: AlertDialog` or `modal: BottomSheet`. A modal that is not on the
+  screen fails.
 - `testTapOnlyControls`: every control that can be tapped can take keyboard focus
   too. The ones found by `mayBeTapOnly` are left out.
 - `testFocusInView`: the focused control is not hidden.
@@ -22,14 +23,16 @@ function runs one check on all of them:
   desktop. Each window is a public constant, such as `smallestPhonePortrait`.
 - `testTruncatedText` and `testTextGrowth`: larger text is not cut, by its number
   of lines or by the size of its box, and grows as drawn on screen, even inside a
-  parent that shrinks it, such as a `FittedBox`.
+  parent that shrinks it, such as a `FittedBox`. `testTextGrowth` reads the
+  value of a text field and a `SelectableText` too.
   A text that disappears at the larger size is reported, unless it is listed in
   `mayDisappear`. The texts inside the widgets in `mayStopGrowing`, such as
   `{AppBar, NavigationBar}`, may grow less: Material limits them.
 - `testFocusedFieldContrast`: the label and the value of a focused field are
   readable.
 - `testTapTargets` and `testScreenReaderNames`: every control is large enough
-  and has a name.
+  and has a name. A control to adjust, such as a `Slider`, needs one too:
+  its value is not a name.
 - `testSoftKeyboard`: the fields and the submit button of a `FormCase` stay
   above the on-screen keyboard. Of a field taller than the room left, only the
   line being typed into has to. The fields behind a modal or an open
